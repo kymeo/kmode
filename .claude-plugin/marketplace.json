@@ -1,0 +1,14 @@
+{
+  "name": "zengbh-mode",
+  "description": "Personal manual-only engineering workflow plugin kit with project-profile decoupling.",
+  "owner": {
+    "name": "zeng-bohan"
+  },
+  "plugins": [
+    {
+      "name": "zengbh-mode",
+      "source": "./",
+      "description": "Structured, manual-only engineering workflow kit with project-profile decoupling."
+    }
+  ]
+}

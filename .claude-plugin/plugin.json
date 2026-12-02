@@ -1,0 +1,17 @@
+{
+  "name": "zengbh-mode",
+  "version": "1.0.0",
+  "description": "Structured, manual-only engineering workflow kit (plan, build, test, release, review, debug, data, retro) with project-profile decoupling.",
+  "author": {
+    "name": "zeng-bohan"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "skills",
+    "spec-driven-development",
+    "tdd",
+    "code-review",
+    "workflow"
+  ]
+}

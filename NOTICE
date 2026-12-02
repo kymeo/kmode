@@ -1,0 +1,14 @@
+Third-Party Notices
+===================
+
+This repository incorporates and adapts skills originally authored by Matt Pocock
+in https://github.com/mattpocock/skills, licensed under the MIT License:
+
+- skills/tdd
+- skills/debug (adapted from diagnosing-bugs)
+- skills/grill (adapted from grill-me)
+- skills/design (adapted from codebase-design)
+- skills/agent-docs (adapted from writing-for-agents)
+
+Copyright (c) 2026 Matt Pocock
+The full MIT License text is included in LICENSES/mattpocock-skills.txt.
