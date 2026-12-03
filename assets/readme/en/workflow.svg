@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="wf-title wf-desc">
+  <title id="wf-title">12 Stage Skills &amp; On-Demand Routing Map</title>
+  <desc id="wf-desc">Overview of the 4 core delivery stages, 4 specialist workflows, and 4 engineering methodology foundations in zengbh-mode.</desc>
+  <rect width="1200" height="380" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
+
+  <text x="48" y="48" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">Workflow Map — 12 Skills, Loaded On Demand</text>
+  <text x="48" y="74" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">Invoke via /zengbh-mode &lt;spec&gt; (auto-routed by spec status) or call any stage directly with /zengbh-mode:&lt;stage&gt;</text>
+
+  <!-- Row 1: Core Delivery Pipeline -->
+  <text x="48" y="114" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="0.8">CORE DELIVERY PIPELINE (STATUS-ROUTED)</text>
+  <g transform="translate(48, 128)">
+    <rect x="0" y="0" width="248" height="74" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+    <text x="18" y="29" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/plan</text>
+    <text x="18" y="54" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14">PRD → 9-part executable spec</text>
+
+    <path d="M 248 37 L 274 37" stroke="#EA580C" stroke-width="2"/>
+    <polygon points="274,32 284,37 274,42" fill="#EA580C"/>
+
+    <rect x="286" y="0" width="248" height="74" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+    <text x="304" y="29" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/build</text>
+    <text x="304" y="54" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14">Branch, TDD, self-review, push</text>
+
+    <path d="M 534 37 L 560 37" stroke="#EA580C" stroke-width="2"/>
+    <polygon points="560,32 570,37 560,42" fill="#EA580C"/>
+
+    <rect x="572" y="0" width="248" height="74" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+    <text x="590" y="29" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/test</text>
+    <text x="590" y="54" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14">Merge, deploy, smoke checklist</text>
+
+    <path d="M 820 37 L 846 37" stroke="#047857" stroke-width="2"/>
+    <polygon points="846,32 856,37 846,42" fill="#047857"/>
+
+    <rect x="858" y="0" width="246" height="74" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+    <text x="876" y="29" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/release</text>
+    <text x="876" y="54" fill="#065F46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14">Diff triage, rollback, verify</text>
+  </g>
+
+  <!-- Row 2: Specialist & Methodology -->
+  <g transform="translate(48, 228)">
+    <text x="0" y="14" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="0.8">SPECIALIST MODULES</text>
+    <rect x="0" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="16" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/review</text>
+    <text x="92" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Evidence-backed audit</text>
+
+    <rect x="272" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="288" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/debug</text>
+    <text x="358" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Root-cause loop</text>
+
+    <rect x="0" y="84" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="16" y="112" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/data</text>
+    <text x="76" y="112" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">8-rule metric integrity</text>
+
+    <rect x="272" y="84" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="288" y="112" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/retro</text>
+    <text x="358" y="112" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Distill lessons to repo</text>
+
+    <text x="572" y="14" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="0.8">METHODOLOGY FOUNDATIONS</text>
+    <rect x="572" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="588" y="56" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/grill</text>
+    <text x="656" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Decision-tree stress test</text>
+
+    <rect x="844" y="28" width="260" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="860" y="56" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/design</text>
+    <text x="936" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Deep modules &amp; seams</text>
+
+    <rect x="572" y="84" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="588" y="112" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/tdd</text>
+    <text x="640" y="112" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Vertical-slice red-green</text>
+
+    <rect x="844" y="84" width="260" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="860" y="112" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/agent-docs</text>
+    <text x="974" y="112" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Concise skill authoring</text>
+  </g>
+</svg>

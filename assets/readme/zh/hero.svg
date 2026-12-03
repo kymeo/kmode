@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">zengbh-mode — 手动触发、项目解耦的工程工作流套件</title>
+  <desc id="hero-desc">面向 Claude Code 与 Antigravity 的手动触发工程工作流插件，通过定稿状态行按需路由 12 个研发阶段技能。</desc>
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F2"/>
+      <stop offset="100%" stop-color="#F3EDE2"/>
+    </linearGradient>
+    <linearGradient id="accent-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <clipPath id="frame-clip">
+      <rect width="1200" height="360" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame-clip)">
+    <rect width="1200" height="360" rx="24" fill="url(#bg-grad)"/>
+    <rect x="1" y="1" width="1198" height="358" rx="23" fill="none" stroke="#E2D9C8" stroke-width="2"/>
+    <rect x="0" y="0" width="1200" height="5" fill="url(#accent-line)"/>
+
+    <!-- Left: Title & Value Prop -->
+    <g id="title-block" transform="translate(56, 52)">
+      <rect x="0" y="0" width="318" height="30" rx="15" fill="#FFFFFF" stroke="#E2D9C8" stroke-width="1.2"/>
+      <circle cx="16" cy="15" r="4.5" fill="#047857"/>
+      <text x="30" y="20" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, 'Microsoft YaHei', monospace" font-size="13.5" font-weight="600" letter-spacing="0.4">CLAUDE CODE &amp; ANTIGRAVITY 插件</text>
+
+      <text x="0" y="102" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="62" font-weight="700" letter-spacing="-1">zengbh-mode</text>
+
+      <text x="0" y="146" fill="#292524" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="600">手动触发、与项目解耦的工程工作流套件</text>
+      <text x="0" y="178" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18.5" font-weight="400">零意外自动触发 · 零上下文膨胀 · 12 个阶段技能按需加载</text>
+
+      <!-- 3 Metadata Pills -->
+      <g transform="translate(0, 214)">
+        <rect x="0" y="0" width="140" height="36" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+        <text x="70" y="24" text-anchor="middle" fill="#C2410C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">纯手动触发</text>
+
+        <rect x="154" y="0" width="154" height="36" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+        <text x="231" y="24" text-anchor="middle" fill="#047857" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">三层严格解耦</text>
+
+        <rect x="322" y="0" width="154" height="36" rx="8" fill="#FFFFFF" stroke="#D6CEC0" stroke-width="1.2"/>
+        <text x="399" y="24" text-anchor="middle" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">12 个阶段技能</text>
+      </g>
+    </g>
+
+    <!-- Right: Editorial Router Card -->
+    <g id="router-terminal" transform="translate(650, 44)">
+      <rect x="0" y="0" width="494" height="272" rx="16" fill="#FFFFFF" stroke="#DFD6C5" stroke-width="1.5"/>
+      <rect x="0" y="0" width="494" height="36" rx="16" fill="#F5F0E6"/>
+      <rect x="0" y="20" width="494" height="16" fill="#F5F0E6"/>
+      <line x1="0" y1="36" x2="494" y2="36" stroke="#E7DFD1" stroke-width="1"/>
+      <circle cx="20" cy="18" r="4.5" fill="#D6CEC0"/>
+      <circle cx="36" cy="18" r="4.5" fill="#D6CEC0"/>
+      <circle cx="52" cy="18" r="4.5" fill="#D6CEC0"/>
+      <text x="247" y="22" text-anchor="middle" fill="#78716C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', monospace" font-size="13" font-weight="600">按需阶段路由器</text>
+
+      <!-- Command line -->
+      <text x="22" y="68" fill="#EA580C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">$</text>
+      <text x="40" y="68" fill="#1C1917" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600">/zengbh-mode docs/spec.md</text>
+
+      <!-- Profile check -->
+      <text x="22" y="98" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, 'Microsoft YaHei', monospace" font-size="14">→ 读取档案: .agent/zengbh-profile.md</text>
+      <text x="22" y="122" fill="#44403C" font-family="ui-monospace, SFMono-Regular, Menlo, 'Microsoft YaHei', monospace" font-size="14">→ 定稿状态: 方案已定稿 ⇒ 加载 build/SKILL.md</text>
+
+      <!-- Pipeline visual -->
+      <g transform="translate(22, 148)">
+        <rect x="0" y="0" width="96" height="44" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+        <text x="48" y="27" text-anchor="middle" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600">plan</text>
+
+        <path d="M 96 22 L 116 22" stroke="#047857" stroke-width="2"/>
+        <polygon points="116,17 124,22 116,27" fill="#047857"/>
+
+        <rect x="124" y="0" width="96" height="44" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="172" y="27" text-anchor="middle" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">build</text>
+
+        <path d="M 220 22 L 240 22" stroke="#D6CEC0" stroke-width="2"/>
+        <polygon points="240,17 248,22 240,27" fill="#D6CEC0"/>
+
+        <rect x="248" y="0" width="96" height="44" rx="8" fill="#FAF7F2" stroke="#DFD6C5" stroke-width="1.2"/>
+        <text x="296" y="27" text-anchor="middle" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600">test</text>
+
+        <path d="M 344 22 L 364 22" stroke="#D6CEC0" stroke-width="2"/>
+        <polygon points="364,17 372,22 364,27" fill="#D6CEC0"/>
+
+        <rect x="372" y="0" width="78" height="44" rx="8" fill="#FAF7F2" stroke="#DFD6C5" stroke-width="1.2"/>
+        <text x="411" y="27" text-anchor="middle" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">release</text>
+      </g>
+
+      <!-- Footer note -->
+      <line x1="22" y1="216" x2="472" y2="216" stroke="#EFE8DC" stroke-width="1"/>
+      <text x="22" y="244" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">✓ disable-model-invocation: true</text>
+      <text x="472" y="244" text-anchor="end" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">MIT · v1.0.0</text>
+    </g>
+  </g>
+</svg>
