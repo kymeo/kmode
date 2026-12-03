@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="wf-title wf-desc">
-  <title id="wf-title">12 Stage Skills &amp; On-Demand Routing Map</title>
-  <desc id="wf-desc">Overview of the 4 core delivery stages, 4 specialist workflows, and 4 engineering methodology foundations in zengbh-mode.</desc>
-  <rect width="1200" height="380" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="436" viewBox="0 0 1200 436" role="img" aria-labelledby="wf-title wf-desc">
+  <title id="wf-title">13 Stage Skills &amp; On-Demand Routing Map</title>
+  <desc id="wf-desc">Overview of the 4 core delivery stages, 5 specialist workflows, and 4 engineering methodology foundations in zengbh-mode.</desc>
+  <rect width="1200" height="436" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
 
-  <text x="48" y="48" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">Workflow Map — 12 Skills, Loaded On Demand</text>
+  <text x="48" y="48" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">Workflow Map — 13 Skills, Loaded On Demand</text>
   <text x="48" y="74" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">Invoke via /zengbh-mode &lt;spec&gt; (auto-routed by spec status) or call any stage directly with /zengbh-mode:&lt;stage&gt;</text>
 
   <!-- Row 1: Core Delivery Pipeline -->
@@ -25,7 +25,7 @@
 
     <rect x="572" y="0" width="248" height="74" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
     <text x="590" y="29" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/test</text>
-    <text x="590" y="54" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14">Merge, deploy, smoke checklist</text>
+    <text x="590" y="54" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5">Merge, deploy, QA &amp; API handoff</text>
 
     <path d="M 820 37 L 846 37" stroke="#047857" stroke-width="2"/>
     <polygon points="846,32 856,37 846,42" fill="#047857"/>
@@ -40,7 +40,7 @@
     <text x="0" y="14" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="0.8">SPECIALIST MODULES</text>
     <rect x="0" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="16" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/review</text>
-    <text x="92" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Evidence-backed audit</text>
+    <text x="90" y="56" fill="#44403C" font-family="-apple-system, sans-serif" font-size="13.5">Preflight &amp; evidence audit</text>
 
     <rect x="272" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="288" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/debug</text>
@@ -53,6 +53,10 @@
     <rect x="272" y="84" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="288" y="112" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/retro</text>
     <text x="358" y="112" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Distill lessons to repo</text>
+
+    <rect x="0" y="140" width="528" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="16" y="168" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/govern</text>
+    <text x="96" y="168" fill="#44403C" font-family="-apple-system, sans-serif" font-size="14">Workspace hygiene, 4-layer doc lifecycle &amp; rule drift audit</text>
 
     <text x="572" y="14" fill="#4338CA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="0.8">METHODOLOGY FOUNDATIONS</text>
     <rect x="572" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>

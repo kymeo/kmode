@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">zengbh-mode — 手动触发、项目解耦的工程工作流套件</title>
-  <desc id="hero-desc">面向 Claude Code 与 Antigravity 的手动触发工程工作流插件，通过定稿状态行按需路由 12 个研发阶段技能。</desc>
+  <desc id="hero-desc">面向 Claude Code 与 Antigravity 的手动触发工程工作流插件，通过定稿状态行按需路由 13 个研发阶段技能。</desc>
   <defs>
     <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FAF7F2"/>
@@ -29,7 +29,7 @@
       <text x="0" y="102" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="62" font-weight="700" letter-spacing="-1">zengbh-mode</text>
 
       <text x="0" y="146" fill="#292524" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="600">手动触发、与项目解耦的工程工作流套件</text>
-      <text x="0" y="178" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18.5" font-weight="400">零意外自动触发 · 零上下文膨胀 · 12 个阶段技能按需加载</text>
+      <text x="0" y="178" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18.5" font-weight="400">零意外自动触发 · 零上下文膨胀 · 13 个阶段技能按需加载</text>
 
       <!-- 3 Metadata Pills -->
       <g transform="translate(0, 214)">
@@ -40,7 +40,7 @@
         <text x="231" y="24" text-anchor="middle" fill="#047857" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">三层严格解耦</text>
 
         <rect x="322" y="0" width="154" height="36" rx="8" fill="#FFFFFF" stroke="#D6CEC0" stroke-width="1.2"/>
-        <text x="399" y="24" text-anchor="middle" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">12 个阶段技能</text>
+        <text x="399" y="24" text-anchor="middle" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700">13 个阶段技能</text>
       </g>
     </g>
 

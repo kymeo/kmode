@@ -10,7 +10,7 @@
 
 ---
 
-**zengbh-mode** 是一套面向 **Claude Code**（同时通过文件路由兼容 **Antigravity**）的纯手动触发、项目解耦工程工作流插件。它用 **12 个按需加载的阶段技能**替代臃肿的常驻提示词，让个人习惯、私有仓库环境与通用研发标准彻底解耦。
+**zengbh-mode** 是一套面向 **Claude Code**（同时通过文件路由兼容 **Antigravity**）的纯手动触发、项目解耦工程工作流插件。它用 **13 个按需加载的阶段技能**替代臃肿的常驻提示词，让个人习惯、私有仓库环境与通用研发标准彻底解耦。
 
 - **零意外自动触发** — 所有技能默认配置 `disable-model-invocation: true`，绝不乱触发，也不占日常上下文。
 - **按状态自动路由** — 只需调用 `/zengbh-mode <定稿或任务>`，路由器自动读取定稿状态行，仅加载当前阶段所需的单个 `SKILL.md`。
@@ -31,7 +31,7 @@
 ## 工作流全景
 
 <p align="center">
-  <img src="assets/readme/zh/workflow.svg" alt="12 个阶段技能：主干交付流、专项支持模块与工程方法论底座" width="100%" />
+  <img src="assets/readme/zh/workflow.svg" alt="13 个阶段技能：主干交付流、专项支持模块与工程方法论底座" width="100%" />
 </p>
 
 ### 双入口调用模式
@@ -85,17 +85,18 @@ cp path/to/zengbh-mode/docs/project-profile.example.md .agent/zengbh-profile.md
 | --- | --- | --- |
 | `/zengbh-mode:plan` | 方案设计 | 读需求、对照现状、拷问边界，产出可直接执行的九段式定稿并合并第二顾问意见 |
 | `/zengbh-mode:build` | 编码实现 | 按定稿开分支、分级 TDD 实现、跑测、多维自查与第二顾问审码、推送个人分支 |
-| `/zengbh-mode:test` | 提测自测 | 合入测试分支、部署核对、按清单自测留证、冒烟测例逐条核验 |
+| `/zengbh-mode:test` | 提测自测 | 合入测试分支、部署核对、清单自测、按项目档案触发联调接口文档交付（`api_doc_handoff`）与冒烟留证 |
 | `/zengbh-mode:release` | 上线发布 | 合入需求分支、分拣差异提交、输出上线与回滚清单、上线后只读验收 |
 
 ### 专项支持模块
 
 | 命令 | 场景 | 核心职责 |
 | --- | --- | --- |
-| `/zengbh-mode:review` | 代码审查 | 证据驱动的审码与挡上线核验标准（主控自查与第二顾问共用） |
+| `/zengbh-mode:review` | 代码审查 | 零配置预检（`review_preflight.py`）+ 证据驱动的审码与挡上线核验（主控自查与第二顾问共用） |
 | `/zengbh-mode:debug` | 排错定位 | 系统化根因排错循环：复现、假设验证、根因定位，拒绝表面补丁 |
 | `/zengbh-mode:data` | 数据分析 | 比例、留存、挽回率、收入测算与正式汇报的 8 条证据与口径铁律 |
 | `/zengbh-mode:retro` | 复盘沉淀 | 复杂需求或疑难排错后提炼踩坑根因，经确认后归档到对应项目上下文 |
+| `/zengbh-mode:govern` | 仓库治理 | 巡检工作区卫生、四层文档生命周期与 Agent 规则漂移（`audit_workspace.py`） |
 
 ### 工程方法论底座
 

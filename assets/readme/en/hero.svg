@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">zengbh-mode — Manual-Only Engineering Workflow Kit</title>
-  <desc id="hero-desc">A manual-only, project-decoupled engineering workflow plugin for Claude Code and Antigravity, routing 12 stage skills on demand via spec status.</desc>
+  <desc id="hero-desc">A manual-only, project-decoupled engineering workflow plugin for Claude Code and Antigravity, routing 13 stage skills on demand via spec status.</desc>
   <defs>
     <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FAF7F2"/>
@@ -29,7 +29,7 @@
       <text x="0" y="102" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="62" font-weight="700" letter-spacing="-1">zengbh-mode</text>
 
       <text x="0" y="146" fill="#292524" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="500">Manual-only, project-decoupled engineering workflow</text>
-      <text x="0" y="176" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="400">Zero auto-triggers. Zero context bloat. 12 stage skills on demand.</text>
+      <text x="0" y="176" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="400">Zero auto-triggers. Zero context bloat. 13 stage skills on demand.</text>
 
       <!-- 3 Metadata Pills -->
       <g transform="translate(0, 214)">
@@ -40,7 +40,7 @@
         <text x="254" y="23" text-anchor="middle" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14.5" font-weight="700">3-Layer Decoupled</text>
 
         <rect x="360" y="0" width="164" height="36" rx="8" fill="#FFFFFF" stroke="#D6CEC0" stroke-width="1.2"/>
-        <text x="442" y="23" text-anchor="middle" fill="#44403C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14.5" font-weight="700">12 Stage Skills</text>
+        <text x="442" y="23" text-anchor="middle" fill="#44403C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14.5" font-weight="700">13 Stage Skills</text>
       </g>
     </g>
 

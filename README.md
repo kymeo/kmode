@@ -10,7 +10,7 @@
 
 ---
 
-**zengbh-mode** is a manual-only, project-decoupled engineering workflow kit for **Claude Code** (and **Antigravity** via file-based skill routing). It replaces bloated always-on prompts with **12 focused stage skills** loaded strictly on demand—keeping personal rules, private repository facts, and reusable workflow standards cleanly separated.
+**zengbh-mode** is a manual-only, project-decoupled engineering workflow kit for **Claude Code** (and **Antigravity** via file-based skill routing). It replaces bloated always-on prompts with **13 focused stage skills** loaded strictly on demand—keeping personal rules, private repository facts, and reusable workflow standards cleanly separated.
 
 - **Zero surprise triggers** — Every skill sets `disable-model-invocation: true`, eliminating unsolicited auto-triggers and context bloat.
 - **Status-driven routing** — Call `/zengbh-mode <spec-or-task>` once; the router reads your spec's status line and loads only the matching stage file.
@@ -31,7 +31,7 @@
 ## Workflow Map
 
 <p align="center">
-  <img src="assets/readme/en/workflow.svg" alt="12 stage skills organized into Core Delivery Pipeline, Specialist Modules, and Methodology Foundations" width="100%" />
+  <img src="assets/readme/en/workflow.svg" alt="13 stage skills organized into Core Delivery Pipeline, Specialist Modules, and Methodology Foundations" width="100%" />
 </p>
 
 ### Dual Entry Modes
@@ -85,14 +85,14 @@ Fill in your repo's branch conventions, test commands, and environments. In git 
 | --- | --- | --- |
 | `/zengbh-mode:plan` | Planning | Read PRD/context, stress-test boundaries, produce an executable 9-part spec with second-opinion review |
 | `/zengbh-mode:build` | Implementation | Branch from spec, vertical-slice TDD, run tests, multi-angle self-review + second-opinion audit, push |
-| `/zengbh-mode:test` | QA & Staging | Merge to test branch, verify deployment, execute checklist & smoke tests with evidence |
+| `/zengbh-mode:test` | QA & Staging | Merge to test branch, verify deployment, execute checklist, optional API doc handoff (`api_doc_handoff`), and smoke tests |
 | `/zengbh-mode:release` | Production | Triage commit diffs, generate release & rollback checklists, run read-only post-release verification |
 
 ### Specialist Modules
 
 | Command | Focus | What it does |
 | --- | --- | --- |
-| `/zengbh-mode:review` | Code Review | Evidence-backed code review and pre-release gating (shared standard for primary & advisor agents) |
+| `/zengbh-mode:review` | Code Review | Zero-config preflight (`review_preflight.py`) + evidence-backed code review & pre-release gating |
 | `/zengbh-mode:debug` | Troubleshooting | Systematic root-cause loop: reproduce, hypothesize, verify—no surface patches |
 | `/zengbh-mode:data` | Data Integrity | 8 iron rules for ratios, retention, conversion, revenue estimates, and formal reporting |
 | `/zengbh-mode:retro` | Retrospective | Distill root causes from complex releases or incidents into concise project rules |

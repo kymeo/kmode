@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="wf-title wf-desc">
-  <title id="wf-title">12 个阶段技能与按需路由全景图</title>
-  <desc id="wf-desc">zengbh-mode 包含 4 个核心交付阶段、4 个专项支持模块和 4 个工程方法论底座。</desc>
-  <rect width="1200" height="380" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="436" viewBox="0 0 1200 436" role="img" aria-labelledby="wf-title wf-desc">
+  <title id="wf-title">13 个阶段技能与按需路由全景图</title>
+  <desc id="wf-desc">zengbh-mode 包含 4 个核心交付阶段、5 个专项支持模块和 4 个工程方法论底座。</desc>
+  <rect width="1200" height="436" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
 
-  <text x="48" y="48" fill="#1C1917" font-family="Georgia, 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif" font-size="25" font-weight="700">工作流全景 — 12 个技能，按需加载</text>
+  <text x="48" y="48" fill="#1C1917" font-family="Georgia, 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif" font-size="25" font-weight="700">工作流全景 — 13 个技能，按需加载</text>
   <text x="48" y="74" fill="#57534E" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">通过 /zengbh-mode &lt;定稿或任务&gt; 自动按状态路由，或直接调用 /zengbh-mode:&lt;阶段&gt;</text>
 
   <!-- Row 1: Core Delivery Pipeline -->
@@ -25,7 +25,7 @@
 
     <rect x="572" y="0" width="248" height="74" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
     <text x="590" y="29" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">/test</text>
-    <text x="590" y="54" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">合入部署 · 清单自测 · 冒烟留证</text>
+    <text x="590" y="54" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">合入部署 · 自测 · 联调交付</text>
 
     <path d="M 820 37 L 846 37" stroke="#047857" stroke-width="2"/>
     <polygon points="846,32 856,37 846,42" fill="#047857"/>
@@ -40,7 +40,7 @@
     <text x="0" y="14" fill="#B45309" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', monospace" font-size="13" font-weight="700" letter-spacing="0.8">专项支持模块</text>
     <rect x="0" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="16" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/review</text>
-    <text x="92" y="56" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">证据驱动审码挡上线</text>
+    <text x="90" y="56" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5">零配置预检与证据审码</text>
 
     <rect x="272" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="288" y="56" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/debug</text>
@@ -53,6 +53,10 @@
     <rect x="272" y="84" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
     <text x="288" y="112" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/retro</text>
     <text x="358" y="112" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">复盘沉淀并归档至项目</text>
+
+    <rect x="0" y="140" width="528" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
+    <text x="16" y="168" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/govern</text>
+    <text x="96" y="168" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">仓库卫生巡检 · 四层文档生命周期与规则漂移治理</text>
 
     <text x="572" y="14" fill="#4338CA" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', monospace" font-size="13" font-weight="700" letter-spacing="0.8">工程方法论底座</text>
     <rect x="572" y="28" width="256" height="46" rx="10" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="1.2"/>
