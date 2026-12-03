@@ -2,7 +2,7 @@
 name: zengbh-mode
 description: 仅在用户显式点名时使用。通用研发与分析总入口，按入参类型或定稿状态行自动按需读取对应子技能，不预载无关正文。
 disable-model-invocation: true
-argument-hint: <需求文档/链接> [拷问] | <定稿文件路径> [验收通过|已上线] | review | debug | data | retro
+argument-hint: <需求文档/链接> [拷问] | <定稿文件路径> [验收通过|已上线] | review | debug | data | retro | govern [all|docs|board]
 ---
 
 # zengbh-mode 总入口（按需路由）
@@ -24,6 +24,7 @@ argument-hint: <需求文档/链接> [拷问] | <定稿文件路径> [验收通�
 - 参数涉及**报错排查 / 线上异常 / 根因定位** → 读 [../debug/SKILL.md](../debug/SKILL.md)
 - 参数涉及**数据分析 / 比例 / 留存 / 收入测算 / 汇报口径** → 读 [../data/SKILL.md](../data/SKILL.md)
 - 参数涉及**复盘沉淀 / 整理规则 / 经验归档** → 读 [../retro/SKILL.md](../retro/SKILL.md)
+- 参数涉及**工作区治理 / 清理老文档 / 文档体检 / 分支或 Worktree 看板 (`govern`)** → 读 [../govern/SKILL.md](../govern/SKILL.md)
 - 意图不明确时，直接向用户确认要进入哪个模块。
 
 > 状态行流转：`方案已定稿` → `开发中` → `待提测` → `已提测` → `待上线` → `已上线`（仅记在定稿第 1 行）。

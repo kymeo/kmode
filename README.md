@@ -96,6 +96,7 @@ Fill in your repo's branch conventions, test commands, and environments. In git 
 | `/zengbh-mode:debug` | Troubleshooting | Systematic root-cause loop: reproduce, hypothesize, verify—no surface patches |
 | `/zengbh-mode:data` | Data Integrity | 8 iron rules for ratios, retention, conversion, revenue estimates, and formal reporting |
 | `/zengbh-mode:retro` | Retrospective | Distill root causes from complex releases or incidents into concise project rules |
+| `/zengbh-mode:govern` | Workspace Governance | Audit workspace hygiene, 4-layer doc lifecycle, and agent rule drift |
 
 ### Methodology Foundations
 
