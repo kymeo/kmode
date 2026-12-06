@@ -508,7 +508,8 @@ def cmd_context(args: argparse.Namespace) -> int:
     if not excluded:
         warnings.append("`.git/info/exclude` 尚未屏蔽 `.agent/`，存在误提交污染团队仓库风险，建议运行 `zkit.py init`。")
 
-    specs_dir, active_specs = collect_active_specs(main_repo_root, profile_kv)
+    profile_base = repo_root if (profile_path and not from_main) else main_repo_root
+    specs_dir, active_specs = collect_active_specs(profile_base, profile_kv)
 
     data = {
         "repo_root": str(repo_root),
@@ -576,16 +577,14 @@ def strip_inline_code(line: str) -> str:
 
 
 def parse_sections(lines: list[str]) -> list[dict[str, Any]]:
-    """按二级标题（##）切分 Markdown 区块，保留原始行号，忽略代码块内内容。"""
+    """按二级标题（##）切分 Markdown 区块，保留原始行号，复用围栏状态机跳过嵌套代码块。"""
     sections: list[dict[str, Any]] = [{"title": "__HEADER__", "start_line": 1, "lines": []}]
-    in_fence = False
+    fence: tuple[str, int] | None = None
     for idx, raw in enumerate(lines, start=1):
+        is_fence_line, fence = update_fence_state(raw, fence)
+        if is_fence_line or fence is not None:
+            continue
         stripped = raw.strip()
-        if stripped.startswith(("```", "~~~")):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
         m = HEADING_RE.match(stripped)
         if m and len(m.group(1)) == 2:
             sections.append({"title": m.group(2).strip(), "start_line": idx, "lines": []})
@@ -721,8 +720,205 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0 if res["ok"] else 1
 
 
+def collect_branch_patches(repo: Path, base: str, branch: str) -> list[dict[str, Any]]:
+    """采集 base..branch 的非合并提交及其 git patch-id --stable（二进制管道防编码异常）。"""
+    rng = f"{base}..{branch}"
+    code, out, err = run_git(
+        repo,
+        ["log", "--no-merges", "--reverse", "--date=short", "--format=%H%x09%an%x09%ad%x09%s", rng],
+    )
+    if code != 0:
+        raise RuntimeError(f"读取提交范围 `{rng}` 失败：{err}")
+
+    commits: list[dict[str, Any]] = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t", 3)
+        if len(parts) < 4:
+            continue
+        sha, author, cdate, subject = parts
+        commits.append({
+            "sha": sha, "short_sha": sha[:8], "author": author,
+            "date": cdate, "subject": subject, "patch_id": "", "empty": True,
+        })
+    if not commits:
+        return commits
+
+    log_proc = subprocess.run(
+        ["git", "-c", "core.quotePath=false", "log", "-p", "--no-merges", "--reverse", "--binary", rng],
+        cwd=str(repo),
+        capture_output=True,
+    )
+    if log_proc.returncode != 0:
+        raise RuntimeError(f"生成 `{rng}` 补丁失败：{log_proc.stderr.decode('utf-8', 'replace').strip()}")
+
+    pid_proc = subprocess.run(
+        ["git", "patch-id", "--stable"],
+        cwd=str(repo),
+        input=log_proc.stdout,
+        capture_output=True,
+    )
+    if pid_proc.returncode != 0:
+        raise RuntimeError(f"计算 `{rng}` patch-id 失败：{pid_proc.stderr.decode('utf-8', 'replace').strip()}")
+
+    pid_by_sha: dict[str, str] = {}
+    for raw in pid_proc.stdout.decode("ascii", "replace").splitlines():
+        cols = raw.split()
+        if len(cols) >= 2:
+            pid_by_sha[cols[1]] = cols[0]
+
+    for c in commits:
+        pid = pid_by_sha.get(c["sha"], "")
+        if pid:
+            c["patch_id"] = pid
+            c["empty"] = False
+    return commits
+
+
+def _verify_ref(repo: Path, ref: str) -> None:
+    code, _, err = run_git(repo, ["rev-parse", "--verify", f"{ref}^{{commit}}"])
+    if code != 0:
+        raise RuntimeError(f"引用不存在或非提交对象：`{ref}`（{err}）")
+
+
+def cmd_parity(args: argparse.Namespace) -> int:
+    """基于 git patch-id --stable 核对 cherry-pick 跨分支补丁一致性，并分拣目标分支提交。"""
+    try:
+        repo_root, _, _ = resolve_git_dirs(Path(args.workspace).resolve())
+        _verify_ref(repo_root, args.base)
+        _verify_ref(repo_root, args.source)
+        _verify_ref(repo_root, args.target)
+        if args.test:
+            _verify_ref(repo_root, args.test)
+        src_commits = collect_branch_patches(repo_root, args.base, args.source)
+        tgt_commits = collect_branch_patches(repo_root, args.base, args.target)
+        tst_commits = collect_branch_patches(repo_root, args.base, args.test) if args.test else None
+    except RuntimeError as exc:
+        sys.stderr.write(f"错误：{exc}\n")
+        return 2
+
+    warnings: list[str] = []
+    if not src_commits:
+        warnings.append(f"`{args.base}..{args.source}` 无非合并提交。")
+    empty_src = [c for c in src_commits if c["empty"]]
+    if empty_src:
+        warnings.append(
+            "源分支含空提交（无 patch-id，已跳过等价比对）："
+            + "、".join(f"`{c['short_sha']}`" for c in empty_src)
+        )
+
+    tgt_pool: dict[str, list[dict[str, Any]]] = {}
+    for c in tgt_commits:
+        if c["patch_id"]:
+            tgt_pool.setdefault(c["patch_id"], []).append(c)
+
+    tst_pool: dict[str, list[dict[str, Any]]] = {}
+    if tst_commits is not None:
+        for c in tst_commits:
+            if c["patch_id"]:
+                tst_pool.setdefault(c["patch_id"], []).append(c)
+
+    matched_tgt_shas: set[str] = set()
+    missing_in_target: list[dict[str, Any]] = []
+    missing_in_test: list[dict[str, Any]] = []
+    checked_rows: list[dict[str, Any]] = []
+
+    for c in src_commits:
+        if c["empty"]:
+            continue
+        pid = c["patch_id"]
+        tgt_hits = tgt_pool.get(pid, [])
+        tgt_match = next((x for x in tgt_hits if x["sha"] not in matched_tgt_shas), tgt_hits[0] if tgt_hits else None)
+        if tgt_match:
+            matched_tgt_shas.add(tgt_match["sha"])
+        else:
+            missing_in_target.append(c)
+
+        tst_match = None
+        if tst_commits is not None:
+            tst_hits = tst_pool.get(pid, [])
+            tst_match = tst_hits[0] if tst_hits else None
+            if not tst_match:
+                missing_in_test.append(c)
+
+        checked_rows.append({
+            "source_sha": c["short_sha"],
+            "author": c["author"],
+            "date": c["date"],
+            "subject": c["subject"],
+            "patch_id": pid[:12],
+            "target_sha": tgt_match["short_sha"] if tgt_match else None,
+            "test_sha": tst_match["short_sha"] if tst_match else None,
+        })
+
+    target_mine = [c for c in tgt_commits if c["sha"] in matched_tgt_shas]
+    target_others = [c for c in tgt_commits if c["sha"] not in matched_tgt_shas]
+    ok = (not missing_in_target) and (not missing_in_test)
+
+    report = {
+        "repo": str(repo_root),
+        "base": args.base,
+        "source": args.source,
+        "target": args.target,
+        "test": args.test,
+        "ok": ok,
+        "source_count": len(checked_rows),
+        "checked": checked_rows,
+        "missing_in_target": [
+            {"sha": c["short_sha"], "author": c["author"], "date": c["date"], "subject": c["subject"]}
+            for c in missing_in_target
+        ],
+        "missing_in_test": [
+            {"sha": c["short_sha"], "author": c["author"], "date": c["date"], "subject": c["subject"]}
+            for c in missing_in_test
+        ],
+        "target_mine": [
+            {"sha": c["short_sha"], "author": c["author"], "date": c["date"], "subject": c["subject"]}
+            for c in target_mine
+        ],
+        "target_others": [
+            {"sha": c["short_sha"], "author": c["author"], "date": c["date"], "subject": c["subject"]}
+            for c in target_others
+        ],
+        "warnings": warnings,
+    }
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        status = "✅ 补丁全部一致" if ok else "❌ 存在缺失或冲突改写的补丁"
+        print(f"## 跨分支补丁一致性与提交分拣：{status}")
+        tst_s = f"｜测试：`{args.test}`" if args.test else ""
+        print(f"- 基线：`{args.base}`｜源：`{args.source}`｜目标：`{args.target}`{tst_s}")
+        for w in warnings:
+            print(f"- ⚠️ {w}")
+        print(f"- 源分支非空提交：{len(checked_rows)}｜目标缺失/变更：{len(missing_in_target)}"
+              + (f"｜测试缺失/变更：{len(missing_in_test)}" if args.test else ""))
+        if missing_in_target:
+            print(f"### 目标分支 `{args.target}` 缺失或 patch-id 变更（请核对是否漏 cherry-pick 或解冲突改写）")
+            for c in missing_in_target:
+                print(f"- ❌ `{c['short_sha']}` {c['subject']} ({c['author']}, {c['date']})")
+        if missing_in_test:
+            print(f"### 测试分支 `{args.test}` 缺失或 patch-id 变更（疑似未经测试分支验收）")
+            for c in missing_in_test:
+                print(f"- ❌ `{c['short_sha']}` {c['subject']} ({c['author']}, {c['date']})")
+        print(f"### 目标分支提交分拣：本需求 ({len(target_mine)})")
+        for c in target_mine:
+            print(f"- `{c['short_sha']}` {c['subject']} ({c['author']}, {c['date']})")
+        if not target_mine:
+            print("- 无")
+        print(f"### 目标分支提交分拣：他人 / 其他提交 ({len(target_others)})")
+        for c in target_others:
+            print(f"- `{c['short_sha']}` {c['subject']} ({c['author']}, {c['date']})")
+        if not target_others:
+            print("- 无")
+
+    return 0 if ok else 1
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="zengbh-mode 统一工具入口（init / context / validate）")
+    parser = argparse.ArgumentParser(description="zengbh-mode 统一工具入口（init / context / validate / parity）")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_init = sub.add_parser("init", help="初始化目标仓 .agent/ 私有层并幂等写入 .git/info/exclude")
@@ -741,6 +937,15 @@ def main() -> int:
     p_val.add_argument("--type", choices=("auto", "spec", "checklist"), default="auto", help="文档类型")
     p_val.add_argument("--json", action="store_true", help="输出 JSON 格式")
     p_val.set_defaults(func=cmd_validate)
+
+    p_par = sub.add_parser("parity", help="用 git patch-id 核对 cherry-pick 补丁一致性并分拣目标分支提交")
+    p_par.add_argument("--workspace", default=".", help="目标仓库路径")
+    p_par.add_argument("--base", required=True, help="生产基线分支/提交（如 origin/main）")
+    p_par.add_argument("--source", required=True, help="源分支（如个人分支）")
+    p_par.add_argument("--target", required=True, help="目标分支（如需求发布分支）")
+    p_par.add_argument("--test", default=None, help="可选：测试分支（同时核对源补丁是否已在测试分支验收）")
+    p_par.add_argument("--json", action="store_true", help="输出 JSON 格式")
+    p_par.set_defaults(func=cmd_parity)
 
     args = parser.parse_args()
     return args.func(args)

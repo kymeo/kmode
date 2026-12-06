@@ -56,6 +56,7 @@ MOUNT_SLOTS: tuple[tuple[str, ...], ...] = (
     (".gemini", "config", "skills", "zengbh-mode"),
     (".gemini", "config", "plugins", "zengbh-mode"),
     (".codex", "skills", "zengbh-mode"),
+    (".agents", "skills", "zengbh-mode"),
     (".agents", "zengbh-mode"),
 )
 LEGACY_V1_SKILLS = ("grill", "retro")
@@ -421,10 +422,11 @@ def audit_docs(repo: Path, main_repo: Path, common_git_dir: Path, profile_path: 
                 "dead_links": dead, "notes": notes,
             })
 
-    specs_dir = zkit.resolve_profile_dir(main_repo, profile_kv, "specs_dir", ".agent/specs")
-    archive_dir = zkit.resolve_profile_dir(main_repo, profile_kv, "archive_dir", "docs/archive")
-    req_dir = zkit.resolve_profile_dir(main_repo, profile_kv, "docs_req_dir", "docs/requirements")
-    archive_rel = display_rel(archive_dir, main_repo)
+    profile_base = repo if (profile_path and profile_path.parent.parent == repo) else main_repo
+    specs_dir = zkit.resolve_profile_dir(profile_base, profile_kv, "specs_dir", ".agent/specs")
+    archive_dir = zkit.resolve_profile_dir(profile_base, profile_kv, "archive_dir", "docs/archive")
+    req_dir = zkit.resolve_profile_dir(profile_base, profile_kv, "docs_req_dir", "docs/requirements")
+    archive_rel = display_rel(archive_dir, profile_base)
 
     if specs_dir.is_dir():
         for p in sorted(specs_dir.rglob("*.md")):
@@ -537,12 +539,21 @@ def audit_board(repo: Path, prefix: str | None, base_branches: list[str], do_fet
             if not line.strip():
                 if cur.get("path"):
                     wt_path = Path(cur["path"])
-                    dirty_cnt = 0
+                    wip_cnt = 0
+                    scratch_cnt = 0
                     if wt_path.is_dir():
                         c2, st_out, _ = zkit.run_git(wt_path, ["status", "--porcelain"])
                         if c2 == 0:
-                            dirty_cnt = sum(1 for ln in st_out.splitlines() if ln.strip())
-                    cur["dirty_files"] = dirty_cnt
+                            for ln in st_out.splitlines():
+                                if not ln.strip():
+                                    continue
+                                if ln.startswith("?? "):
+                                    scratch_cnt += 1
+                                else:
+                                    wip_cnt += 1
+                    cur["wip_files"] = wip_cnt
+                    cur["scratch_files"] = scratch_cnt
+                    cur["dirty_files"] = wip_cnt + scratch_cnt
                     worktrees.append(cur)
                 cur = {}
                 continue
@@ -587,10 +598,18 @@ def audit_board(repo: Path, prefix: str | None, base_branches: list[str], do_fet
                     empty_bases.append(base)
 
             wt = wt_by_branch.get(name)
-            if wt and wt["dirty_files"] > 0:
-                suggestion = f"worktree 有 {wt['dirty_files']} 个未提交改动，暂不清理"
+            wip_n = wt["wip_files"] if wt else 0
+            scratch_n = wt["scratch_files"] if wt else 0
+            if wt and wip_n > 0:
+                extra = f"（另含 {scratch_n} 个未跟踪草稿）" if scratch_n else ""
+                suggestion = f"worktree 有 {wip_n} 处已跟踪未提交改动{extra}，暂不清理"
             elif merged_into:
-                suggestion = f"已合入 {', '.join(merged_into)}，可安全删除" + ("并回收 worktree" if wt else "")
+                if wt and scratch_n > 0:
+                    suggestion = f"已合入 {', '.join(merged_into)}，但 worktree 仅含 {scratch_n} 个未跟踪草稿，确认可丢弃后再回收"
+                else:
+                    suggestion = f"已合入 {', '.join(merged_into)}，可安全删除" + ("并回收 worktree" if wt else "")
+            elif wt and scratch_n > 0:
+                suggestion = f"worktree 仅含 {scratch_n} 个未跟踪草稿（无已跟踪改动），确认用途后保留或清理"
             elif empty_bases:
                 suggestion = f"相对 {', '.join(empty_bases)} 领先 0 个提交（刚切出空分支或已 fast-forward），请确认用途，勿直接删除"
             elif not upstream:
@@ -602,6 +621,8 @@ def audit_board(repo: Path, prefix: str | None, base_branches: list[str], do_fet
                 "branch": name, "upstream": upstream or "无", "track": track or "同步",
                 "last_commit_date": cdate, "subject": subject,
                 "worktree": wt["path"] if wt else None,
+                "wip_files": wip_n,
+                "scratch_files": scratch_n,
                 "dirty_files": wt["dirty_files"] if wt else 0,
                 "merged_into": merged_into, "empty_bases": empty_bases, "suggestion": suggestion,
             })
@@ -684,7 +705,16 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("### 三、Worktree 与个人分支看板")
         lines.append(f"- 前缀过滤：`{b['prefix_filter']}`｜基线：{', '.join(b['base_branches_checked']) or '未指定'}")
         for w in b["worktrees"]:
-            dirty = f"⚠️ {w['dirty_files']} 处未提交" if w["dirty_files"] else "干净"
+            wip_n = w.get("wip_files", 0)
+            scratch_n = w.get("scratch_files", 0)
+            if wip_n and scratch_n:
+                dirty = f"⚠️ {wip_n} 已跟踪 / {scratch_n} 未跟踪草稿"
+            elif wip_n:
+                dirty = f"⚠️ {wip_n} 处已跟踪未提交"
+            elif scratch_n:
+                dirty = f"⚠️ 仅 {scratch_n} 个未跟踪草稿"
+            else:
+                dirty = "干净"
             lines.append(f"- [WT] `{w['path']}` -> `{w.get('branch', '?')}` ({dirty})")
         for br in b["personal_branches"]:
             lines.append(f"- [BR] `{br['branch']}` ({br['last_commit_date']}｜远端:{br['upstream']}) — {br['suggestion']}")

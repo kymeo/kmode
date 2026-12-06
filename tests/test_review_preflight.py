@@ -344,6 +344,114 @@ class TestReviewPreflight(unittest.TestCase):
                 findings,
             )
 
+    def test_lint_suppress_secret_prefixes_missing_spec_and_tdd_no_test_warning(self) -> None:
+        """覆盖裸静态压制阻断、已收敛压制放行记录、高置信凭据前缀、缺失 --spec 告警与强制 TDD 零测试提醒。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            repo.mkdir()
+            _git(repo, "init", "-b", "main")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            (repo / ".agent").mkdir()
+            (repo / ".agent" / "profile.md").write_text("- `mandatory_tdd_paths`: `payment`\n", encoding="utf-8")
+            (repo / "README.md").write_text("v1\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "init")
+
+            # 运行时拼接测试 token，避免仓库源码出现完整字面量
+            fake_ghp = "ghp_" + "A1b2C3" * 6
+            fake_pem = "-----BEGIN RSA " + "PRIVATE KEY-----"
+
+            (repo / "src" / "payment").mkdir(parents=True)
+            (repo / "src" / "payment" / "PayService.java").write_text(
+                "class PayService {\n"
+                "  @SuppressWarnings(\"all\")\n"
+                "  void bad() {}\n"
+                "  @SuppressWarnings(\"unchecked\")\n"
+                "  void scoped() {}\n"
+                "  String note = \"// @ts-ignore # noqa\";\n"
+                "  // NOSONAR\n"
+                "  int magic = 42; // NOSONAR: legacy wire protocol\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "app.py").write_text(
+                "import os  # noqa: E402\n"
+                "x = 1  # noqa\n"
+                "y = 2  # type: ignore\n"
+                "z = 3  # type: ignore[assignment]\n"
+                f"tok = \"{fake_ghp}\"\n"
+                f"pem = \"{fake_pem}\"\n"
+                "doc = \"ghp_\" + \"example\" * 6\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "view.ts").write_text(
+                "// @ts-nocheck\n"
+                "// @ts-ignore\n"
+                "// @ts-expect-error: legacy SDK omits optional field\n"
+                "// eslint-disable-next-line\n"
+                "// eslint-disable-next-line no-console -- CLI output\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "svc.go").write_text(
+                "package svc\n"
+                "func f() {} //nolint\n"
+                "func g() {} //nolint:errcheck // best-effort close\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable, str(SCRIPTS_DIR / "review_preflight.py"),
+                    "--workspace", str(repo),
+                    "--spec", str(repo / ".agent" / "not-found.md"),
+                    "--strict", "--json",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 1)
+            report = json.loads(proc.stdout)
+
+            # 缺失 --spec 与强制 TDD 零测试文件告警
+            warns = "\n".join(report["warnings"])
+            self.assertIn("指定的定稿不存在", warns)
+            self.assertIn("未包含任何测试文件", warns)
+
+            # 裸/全局压制与高置信凭据进入 static_findings
+            pairs = {(f["path"], f["rule"], f["line"]) for f in report["static_findings"]}
+            self.assertEqual(
+                pairs,
+                {
+                    ("src/payment/PayService.java", "LINT_SUPPRESS", 2),
+                    ("src/payment/PayService.java", "LINT_SUPPRESS", 7),
+                    ("src/app.py", "LINT_SUPPRESS", 2),
+                    ("src/app.py", "LINT_SUPPRESS", 3),
+                    ("src/app.py", "HARDCODED_SECRET", 5),
+                    ("src/app.py", "HARDCODED_SECRET", 6),
+                    ("src/view.ts", "LINT_SUPPRESS", 1),
+                    ("src/view.ts", "LINT_SUPPRESS", 2),
+                    ("src/view.ts", "LINT_SUPPRESS", 4),
+                    ("src/svc.go", "LINT_SUPPRESS", 2),
+                },
+                report["static_findings"],
+            )
+
+            # 已收敛规则的压制仅进 suppressions，不阻断 --strict
+            sup_lines = {(s["path"], s["line"]) for s in report["suppressions"]}
+            self.assertEqual(
+                sup_lines,
+                {
+                    ("src/payment/PayService.java", 4),
+                    ("src/payment/PayService.java", 8),
+                    ("src/app.py", 1),
+                    ("src/app.py", 4),
+                    ("src/view.ts", 3),
+                    ("src/view.ts", 5),
+                    ("src/svc.go", 3),
+                },
+                report["suppressions"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

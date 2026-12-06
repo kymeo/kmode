@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="444" viewBox="0 0 1200 444" role="img" aria-labelledby="title desc">
   <title id="title">zengbh-mode — Lean, deterministic AI engineering workflow kit</title>
-  <desc id="desc">Manual-only AI workflow kit for Claude Code, Codex, and Gemini CLI with 10 stage skills, 4 stdlib Python gates, and 61.6% smaller runtime context.</desc>
+  <desc id="desc">Manual-only AI workflow kit for Claude Code, Codex, and Gemini CLI with 10 stage skills, 4 stdlib Python gates, and 60.4% smaller runtime context.</desc>
   <rect x="1" y="1" width="1198" height="442" rx="8" fill="#FAFAF8" stroke="#111214" stroke-width="2"/>
   <rect x="2" y="2" width="1196" height="42" rx="6" fill="#F2F2EE"/>
   <rect x="2" y="34" width="1196" height="10" fill="#F2F2EE"/>
@@ -22,7 +22,7 @@
     <text x="48" y="268" fill="#666970" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="400">What code enforces never stays as prose.</text>
 
     <line x1="48" y1="300" x2="656" y2="300" stroke="#111214" stroke-width="1.5"/>
-  <text x="48" y="356" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="34" font-weight="700" letter-spacing="-1">-61.6%</text>
+  <text x="48" y="356" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="34" font-weight="700" letter-spacing="-1">-60.4%</text>
   <text x="48" y="388" fill="#666970" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">72.1 → 27.6 KiB</text>
   <line x1="228" y1="312" x2="228" y2="398" stroke="#D4D4CE" stroke-width="1.5"/>
   <text x="244" y="356" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="34" font-weight="700" letter-spacing="-1">10</text>

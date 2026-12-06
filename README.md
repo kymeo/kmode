@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/zh/hero.svg" width="100%" alt="zengbh-mode v2.0.0 — 确定性优先的 AI 工程工作流套件：10 个手动技能、4 个零依赖 Python 门禁脚本、运行时上下文缩减 61.6%" />
+  <img src="./assets/readme/zh/hero.svg" width="100%" alt="zengbh-mode v2.0.0 — 确定性优先的 AI 工程工作流套件：10 个手动技能、4 个零依赖 Python 门禁脚本、运行时上下文缩减 60.4%" />
 </p>
 
 <p align="center">
@@ -12,21 +12,21 @@
 
 **zengbh-mode** 是一套面向 **Claude Code、Codex 与 Gemini CLI**（原生支持 Windows PowerShell 7 与 Unix）的**极简、确定性优先、纯手动触发** AI 工程工作流套件。核心信条只有一条：**能用代码、类型、Lint、单测或脚本 100% 拦住的，绝不写成自然语言。**
 
-- **零误触发**：全部 10 个技能均设 `disable-model-invocation: true`，仅在你显式调用时按需加载单个阶段。
+- **零误触发**：全部 10 个技能均设 `disable-model-invocation: true` 并配套 `agents/openai.yaml`（`allow_implicit_invocation: false` 兼容 Codex），仅在你显式调用时按需加载单个阶段。
 - **硬退出码门禁**：4 个零依赖 Python 3.10+ 标准库脚本负责初始化、上下文回溯、分区校验、预检分档与全局/仓内治理，以退出码阻断问题而非靠口头提醒。
 - **零仓库污染**：`zkit.py init` 将 `.agent/` 幂等写入主仓 `.git/info/exclude`，天然覆盖所有 `git worktree`，绝不改动团队 `.gitignore`。
 
 ## 实测收益
 
 <p align="center">
-  <img src="./assets/readme/zh/proof.svg" width="100%" alt="v1.0.0 与 v2.0.0 运行时上下文实测对比：16 个活跃文件从 73,783 B 降至 28,299 B，缩减 61.6%，单阶段平均载入 1,909 B" />
+  <img src="./assets/readme/zh/proof.svg" width="100%" alt="v1.0.0 与 v2.0.0 运行时上下文实测对比：16 个活跃文件从 73,783 B 降至 29,216 B，缩减 60.4%，单阶段平均载入 2,001 B" />
 </p>
 
 按 LF 归一化 UTF-8 字节统计（由 `scripts/lint_kit.py` 在 Ubuntu 与 Windows 双端 CI 强制卡控）：
 
-- **全量活跃文件缩减 61.6%**：`skills/ + references/` 从 v1 的 `73,783 B`（13 个技能）降至 `28,299 B`（10 个 `SKILL.md` 占 `19,092 B` + 2 份模板 `1,744 B` + 4 份按需参考 `7,463 B`）。
-- **单阶段平均仅 `1,909 B`**：一次调用只读单个匹配技能（仅占 v1 全量的 `2.6%`）；并发锁、幂等、事务、TDD 等重规则全部下沉到 `references/` 按条件加载。
-- **4 个脚本 `0 B` 上下文税**：`zkit.py`、`review_preflight.py`、`audit_workspace.py`、`lint_kit.py` 全部在终端执行，自带 24 项标准库单元测试。
+- **全量活跃文件缩减 60.4%**：`skills/ + references/` 从 v1 的 `73,783 B`（13 个技能）降至 `29,216 B`（10 个 `SKILL.md` 占 `20,009 B` + 2 份模板 `1,744 B` + 4 份按需参考 `7,463 B`）。
+- **单阶段平均仅 `2,001 B`**：一次调用只读单个匹配技能（仅占 v1 全量的 `2.7%`）；并发锁、幂等、事务、TDD 等重规则全部下沉到 `references/` 按条件加载。
+- **4 个脚本 `0 B` 上下文税**：`zkit.py`、`review_preflight.py`、`audit_workspace.py`、`lint_kit.py` 全部在终端执行，自带 30 项标准库单元测试。
 
 ## 三层架构
 
@@ -67,10 +67,10 @@
 
 | 脚本 | 职责与关键机制 |
 | :--- | :--- |
-| `scripts/zkit.py` | `init`（初始化 `.agent/` 并幂等写 `.git/info/exclude`）、`context`（worktree 回溯主仓 + 自动内联非模板 `glossary.md`）、`validate`（核心区禁待定，放行 `## 非阻塞待确认` 与行内代码 `` `TODO` ``，仅顶层改动项要求风险标签） |
-| `scripts/review_preflight.py` | 基于 `git merge-base` 的真实分叉点对比、`## 改动清单` + `## Deltas` 越界校验、读 `mandatory_tdd_paths` 唯一分档，以及 5 类增量静态扫描（`[DEBUG-`、MyBatis `${}` 豁免 SQL `--` 注释、硬编码密钥、跨行空 `catch`/`except: pass`、多语言词边界浮点金额） |
-| `scripts/audit_workspace.py` | `--scope global`（非 Git 目录可用：查三端全局风格 `≤ 1.6 KB`、流程越界与重复/v1/错链挂载）+ 私有层健康 + L0–L3 文档体检（跳过上线清单、允许 `GEMINI.md`）+ 个人分支/worktree 看板（区分空分支与真实已合入分支） |
-| `scripts/lint_kit.py` | 本仓 CI 自检：4 脚本上限、LF 归一化字节预算、必备文件、禁词与本机路径泄漏、死链、10 技能 frontmatter 与 profile 配置键一致性 |
+| `scripts/zkit.py` | `init`（初始化 `.agent/` 并幂等写 `.git/info/exclude`）、`context`（worktree 回溯主仓 + 自动内联非模板 `glossary.md`）、`validate`（支持嵌套围栏代码块，核心区禁待定，放行 `## 非阻塞待确认` 与行内代码 `` `TODO` ``）、`parity`（基于 `git patch-id --stable` 核对 cherry-pick 跨分支补丁一致性并分拣本需求/他人提交） |
+| `scripts/review_preflight.py` | 基于 `git merge-base` 的真实分叉点对比、`## 改动清单` + `## Deltas` 越界校验（`--spec` 缺失/空清单显式告警）、`mandatory_tdd_paths` 唯一分档与零测试改动提醒，以及 6 类增量静态扫描（`[DEBUG-`、MyBatis `${}` 豁免 SQL `--` 注释、硬编码密钥与高置信私钥/Token 前缀、裸/全局静态压制 `LINT_SUPPRESS`、跨行空 `catch`/`except: pass`、多语言词边界浮点金额） |
+| `scripts/audit_workspace.py` | `--scope global`（非 Git 目录可用：查三端全局风格 `≤ 1.6 KB`、流程越界与重复/v1/错链挂载）+ 私有层健康 + L0–L3 文档体检（跳过上线清单、允许 `GEMINI.md`）+ 个人分支/worktree 看板（区分空分支与真实已合入分支，拆分 `wip` 已跟踪改动与 `scratch` 未跟踪草稿） |
+| `scripts/lint_kit.py` | 本仓 CI 自检：4 脚本上限、LF 归一化字节预算、必备文件、禁词与本机路径泄漏、死链、10 技能 frontmatter + Codex `agents/openai.yaml` 与 profile 配置键一致性 |
 
 ## 快速上手
 
@@ -122,6 +122,8 @@ python -B -m unittest discover -s tests -v
 - **Group C**：仅全局风格（0 技能、0 协议、0 脚本）
 
 **预注册淘汰线**：① `Median(A) - Median(C) ≥ +12` 且 `Median(A) - Median(B) ≥ +6`（满分 100：客观产出/隐藏单测 60 + 对齐体感 40）；② 任意文档在目标场景连续 3 次未被读取即删除；③ 复现 ≥ 2 次的共性失败必须转为脚本/Lint/单测，禁止补写散文。
+
+**盲测防污染控制**：① 候选人可见目录、分支、文件名与提示词禁用 `eval/test/judge/experiment/rubric/score/compare/benchmark` 等词；② 审计原始会话 transcript 核验真实 `read_file` 打开记录，并排查对照组是否偷读 `git log` 或兄弟分支；③ 跨厂商裁判仅看剥离分支名、SHA 与 Agent 自述后的 diff，两两对比交换 A/B 顺序跑两遍（翻转计平局）并核查赘述偏置；④ 加入 1 个简单无关的负对照任务检测过度设计。
 
 </details>
 

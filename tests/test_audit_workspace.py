@@ -260,6 +260,62 @@ class TestAuditWorkspace(unittest.TestCase):
                     except OSError:
                         os.rmdir(bad_link)
 
+    def test_worktree_splits_wip_and_scratch_files(self) -> None:
+        """board 看板应区分已跟踪 wip_files 与未跟踪 scratch_files，并保留 dirty_files 总计。"""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = root / "svc"
+            repo.mkdir()
+            _git(repo, "init", "-b", "main")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            (repo / "base.txt").write_text("v1\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "init")
+
+            (repo / ".agent").mkdir()
+            (repo / ".agent" / "profile.md").write_text(
+                "- `base_branches`: `main`\n- `personal_prefix`: `me/`\n", encoding="utf-8"
+            )
+
+            # 1) 已合入分支，对应 worktree 仅含 2 个未跟踪草稿文件
+            _git(repo, "checkout", "-b", "me/done-scratch")
+            (repo / "done.txt").write_text("ok\n", encoding="utf-8")
+            _git(repo, "add", "done.txt")
+            _git(repo, "commit", "-m", "done feature")
+            _git(repo, "checkout", "main")
+            _git(repo, "merge", "--no-ff", "me/done-scratch", "-m", "merge done")
+
+            wt_scratch = root / "wt-scratch"
+            _git(repo, "worktree", "add", str(wt_scratch), "me/done-scratch")
+            (wt_scratch / "tmp1.log").write_text("log\n", encoding="utf-8")
+            (wt_scratch / "tmp2.sql").write_text("select 1;\n", encoding="utf-8")
+
+            # 2) 进行中分支，对应 worktree 含 1 处已跟踪修改 + 1 个未跟踪文件
+            wt_wip = root / "wt-wip"
+            _git(repo, "worktree", "add", "-b", "me/active-wip", str(wt_wip), "main")
+            (wt_wip / "base.txt").write_text("v2\n", encoding="utf-8")
+            (wt_wip / "note.txt").write_text("scratch\n", encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "audit_workspace.py"), "--workspace", str(repo), "--scope", "board", "--json"],
+                capture_output=True, text=True, check=True, encoding="utf-8",
+            )
+            report = json.loads(proc.stdout)
+            by_br = {b["branch"]: b for b in report["board"]["personal_branches"]}
+
+            s_br = by_br["me/done-scratch"]
+            self.assertEqual(s_br["wip_files"], 0)
+            self.assertEqual(s_br["scratch_files"], 2)
+            self.assertEqual(s_br["dirty_files"], 2)
+            self.assertIn("仅含 2 个未跟踪草稿", s_br["suggestion"])
+
+            w_br = by_br["me/active-wip"]
+            self.assertEqual(w_br["wip_files"], 1)
+            self.assertEqual(w_br["scratch_files"], 1)
+            self.assertEqual(w_br["dirty_files"], 2)
+            self.assertIn("已跟踪未提交改动", w_br["suggestion"])
+
 
 if __name__ == "__main__":
     unittest.main()

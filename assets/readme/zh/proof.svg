@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="388" viewBox="0 0 1200 388" role="img" aria-labelledby="title desc">
   <title id="title">运行时上下文实测对比：v1.0.0 与 v2.0.0</title>
-  <desc id="desc">按 LF 归一化 UTF-8 字节实测：skills 与 references 总计从 73,783 B 降至 28,299 B，缩减 61.6%，单阶段平均仅 1,909 B。</desc>
+  <desc id="desc">按 LF 归一化 UTF-8 字节实测：skills 与 references 总计从 73,783 B 降至 29,216 B，缩减 60.4%，单阶段平均仅 2,001 B。</desc>
   <rect x="1" y="1" width="1198" height="386" rx="8" fill="#FAFAF8" stroke="#111214" stroke-width="2"/>
   <rect x="2" y="2" width="1196" height="42" rx="6" fill="#F2F2EE"/>
   <rect x="2" y="34" width="1196" height="10" fill="#F2F2EE"/>
@@ -20,7 +20,7 @@
 
   <text x="48" y="98" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="34" font-weight="700" letter-spacing="-0.6">运行时上下文实测：v1 vs v2</text>
   <rect x="904" y="68" width="248" height="38" rx="3" fill="#111214"/>
-  <text x="1028" y="93" text-anchor="middle" fill="#FAFAF8" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">释放 44.4 KiB (-61.6%)</text>
+  <text x="1028" y="93" text-anchor="middle" fill="#FAFAF8" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">释放 43.5 KiB (-60.4%)</text>
   <line x1="48" y1="120" x2="1152" y2="120" stroke="#D4D4CE" stroke-width="1.5"/>
 
   <!-- Left: True-scale Proportional Bars -->
@@ -33,7 +33,7 @@
 
     <!-- v2 segmented bar -->
     <text x="48" y="242" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700">v2.0.0 · 全量 16 文件合计</text>
-    <text x="688" y="242" text-anchor="end" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700">28,299 B (27.6 KiB)</text>
+    <text x="688" y="242" text-anchor="end" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700">29,216 B (28.5 KiB)</text>
     <rect x="48" y="254" width="166" height="40" fill="#111214"/>
     <rect x="214" y="254" width="15" height="40" fill="#666970"/>
     <rect x="229" y="254" width="65" height="40" fill="#A4A7AE"/>
@@ -46,7 +46,7 @@
     <!-- Typical single stage load -->
     <text x="48" y="340" fill="#3F4147" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="600">单阶段平均载入</text>
     <rect x="208" y="320" width="17" height="24" fill="#111214"/>
-    <text x="238" y="340" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="600">1,909 B (仅占 v1 的 2.6%)</text>
+    <text x="238" y="340" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="600">2,001 B (仅占 v1 的 2.7%)</text>
   </g>
 
   <line x1="726" y1="136" x2="726" y2="354" stroke="#D4D4CE" stroke-width="1.5"/>
@@ -55,7 +55,7 @@
   <g id="breakdown">
     <rect x="764" y="145" width="16" height="16" fill="#111214" stroke="#111214" stroke-width="1"/>
     <text x="792" y="160" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="500">10 × SKILL.md</text>
-    <text x="1152" y="160" text-anchor="end" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="600">19,092 B</text>
+    <text x="1152" y="160" text-anchor="end" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="600">20,009 B</text>
     <rect x="764" y="181" width="16" height="16" fill="#666970" stroke="#111214" stroke-width="1"/>
     <text x="792" y="196" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="500">2 × 内置模板</text>
     <text x="1152" y="196" text-anchor="end" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="600">1,744 B</text>

@@ -174,6 +174,33 @@ def check_md_links(root: Path, phase1: bool) -> list[str]:
     return errors
 
 
+def has_codex_explicit_only(path: Path) -> bool:
+    """校验 Codex agents/openai.yaml 是否声明 policy.allow_implicit_invocation: false。"""
+    if not path.is_file():
+        return False
+    in_policy = False
+    child_indent: int | None = None
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        leading = line[: len(line) - len(line.lstrip())]
+        if "\t" in leading:
+            return False
+        indent = len(leading)
+        stripped = line.strip()
+        if indent == 0:
+            in_policy = stripped == "policy:"
+            child_indent = None
+            continue
+        if in_policy:
+            if child_indent is None:
+                child_indent = indent
+            if indent == child_indent and re.match(r"^allow_implicit_invocation:\s*false$", stripped):
+                return True
+    return False
+
+
 def check_skills_and_profile_keys(root: Path, phase1: bool) -> list[str]:
     errors: list[str] = []
     tpl = root / "templates" / "project-profile.example.md"
@@ -204,6 +231,17 @@ def check_skills_and_profile_keys(root: Path, phase1: bool) -> list[str]:
                 errors.append(f"frontmatter 缺少 description：{sname}")
             if not re.search(r"^disable-model-invocation:\s*true\s*$", body, re.MULTILINE):
                 errors.append(f"frontmatter 缺少 disable-model-invocation: true：{sname}")
+            openai_yaml = skill_md.parent / "agents" / "openai.yaml"
+            if not openai_yaml.is_file():
+                errors.append(
+                    f"缺少 Codex 显式触发配置：skills/{sname}/agents/openai.yaml"
+                    "（请写入 policy.allow_implicit_invocation: false）"
+                )
+            elif not has_codex_explicit_only(openai_yaml):
+                errors.append(
+                    f"Codex 显式触发配置无效：skills/{sname}/agents/openai.yaml"
+                    "（须包含 policy.allow_implicit_invocation: false）"
+                )
 
         # 扫描 skills/**/*.md 引用的所有 profile 配置键，校验 100% 在模板中有定义
         if defined_keys:

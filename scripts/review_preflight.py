@@ -62,6 +62,19 @@ HARDCODED_SECRET_RE = re.compile(
     re.IGNORECASE,
 )
 SECRET_SAFE_HINTS = ("<redacted>", "example", "placeholder", "dummy", "changeme", "your_", "***", "test", "mock", "xxxx")
+TOKEN_SAFE_HINTS = ("<redacted>", "example", "placeholder", "dummy", "changeme", "your_", "***", "mock", "fake", "sample", "xxxx")
+HIGH_CONF_SECRET_RE = re.compile(
+    r"(?:"
+    r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"
+    r"|\bghp_[A-Za-z0-9]{36}\b"
+    r"|\bgithub_pat_[A-Za-z0-9_]{22,}\b"
+    r"|\bglpat-[A-Za-z0-9_-]{20,}\b"
+    r"|\bAKIA[0-9A-Z]{16}\b"
+    r"|\bxox[baprs]-[A-Za-z0-9-]{10,}\b"
+    r"|\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b"
+    r")"
+)
+SUPPRESS_ANNOTATION_RE = re.compile(r"@SuppressWarnings\s*\(([^)]*)\)")
 EMPTY_CATCH_RE = re.compile(r"(?<!\.)\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}")
 EXCEPT_SINGLE_PASS_RE = re.compile(r"^[ \t]*except\b[^:\n]*:[ \t]*pass\b[ \t]*(?:#[^\n]*)?$")
 EXCEPT_HEADER_RE = re.compile(r"^(?P<ind>[ \t]*)except\b[^:\n]*:[ \t]*(?:#[^\n]*)?$")
@@ -380,19 +393,157 @@ def find_empty_catches(added_lines: list[tuple[int, str]], is_sql_mapper: bool) 
     return sorted(hits)
 
 
-def scan_added_hazards(rel_path: str, added_lines: list[tuple[int, str]], test_file: bool) -> list[dict[str, Any]]:
+def _extract_comment_body(line: str, is_sql_mapper: bool) -> tuple[int, str]:
+    """提取行内/整行注释起始位置与文本（跳过引号内字符串，避免正则或示例字面量误报）。"""
+    in_dq = False
+    in_sq = False
+    in_bt = False
+    escaped = False
+    n = len(line)
+    for i, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and (in_dq or in_sq):
+            escaped = True
+            continue
+        if ch == '"' and not in_sq and not in_bt:
+            in_dq = not in_dq
+        elif ch == "'" and not in_dq and not in_bt:
+            in_sq = not in_sq
+        elif ch == "`" and not in_dq and not in_sq:
+            in_bt = not in_bt
+        elif not (in_dq or in_sq or in_bt):
+            if ch == "#":
+                return i, line[i + 1 :].strip()
+            if ch == "/" and i + 1 < n and line[i + 1] == "/":
+                return i, line[i + 2 :].strip()
+            if ch == "/" and i + 1 < n and line[i + 1] == "*":
+                end = line.find("*/", i + 2)
+                return i, line[i + 2 : end if end != -1 else n].strip()
+            if is_sql_mapper and ch == "-" and i + 1 < n and line[i + 1] == "-":
+                return i, line[i + 2 :].strip()
+    return n, ""
+
+
+def _strip_quoted_strings(line: str) -> str:
+    return re.sub(r"""(['"`])(?:\\.|(?!\1).)*\1""", '""', line)
+
+
+def detect_lint_suppression(line: str, is_sql_mapper: bool) -> tuple[bool, str] | None:
+    """检测新增静态检查压制；返回 (是否裸/全局压制, 说明) 或 None。"""
+    comment_start, comment = _extract_comment_body(line, is_sql_mapper)
+    code_part = line[:comment_start]
+
+    # 1. Java @SuppressWarnings(...)
+    if "@SuppressWarnings" in _strip_quoted_strings(code_part):
+        m_sw = SUPPRESS_ANNOTATION_RE.search(line)
+        if m_sw:
+            arg = m_sw.group(1)
+            if re.search(r"""['"]all['"]""", arg, re.IGNORECASE):
+                return True, "全局 @SuppressWarnings(\"all\") 压制；请移除并修根因，或收敛到具体规则码"
+            return False, f"新增 @SuppressWarnings({arg.strip()})"
+
+    if not comment:
+        return None
+
+    # 2. JS/TS: @ts-nocheck / @ts-ignore / @ts-expect-error / eslint-disable
+    if re.match(r"^@ts-nocheck\b", comment):
+        return True, "全局 @ts-nocheck 压制；请移除并修复类型错误"
+    m_ts = re.match(r"^@ts-(ignore|expect-error)\b(.*)$", comment)
+    if m_ts:
+        kind, tail = m_ts.group(1), m_ts.group(2).strip(" :-\t")
+        if kind == "ignore" and len(tail) < 3:
+            return True, "裸 @ts-ignore 压制；请修根因或改用 @ts-expect-error 并附行内原因"
+        if kind == "expect-error" and len(tail) < 3:
+            return False, "新增 @ts-expect-error（建议附行内原因）"
+        return False, f"新增 @ts-{kind}"
+    m_es = re.match(r"^eslint-disable(?:-next-line|-line)?\b(.*)$", comment)
+    if m_es:
+        rest = m_es.group(1).split("--", 1)[0].strip()
+        if not rest:
+            return True, "裸 eslint-disable 全局压制；请收敛到具体规则名并附 `-- 原因`"
+        return False, f"新增 eslint-disable ({rest})"
+
+    # 3. Python: # noqa / # type: ignore / # pylint: disable
+    m_nq = re.match(r"^noqa\b(.*)$", comment, re.IGNORECASE)
+    if m_nq:
+        rest = m_nq.group(1).strip()
+        if not rest.startswith(":") or not rest[1:].strip():
+            return True, "裸 # noqa 压制；请收敛到具体规则码（如 # noqa: E402）"
+        return False, f"新增 # noqa{rest}"
+    m_ti = re.match(r"^type:\s*ignore\b(.*)$", comment)
+    if m_ti:
+        rest = m_ti.group(1).strip()
+        if not rest:
+            return True, "裸 # type: ignore 压制；请指定错误码（如 # type: ignore[arg-type]）或附原因"
+        return False, f"新增 # type: ignore {rest}"
+    m_pl = re.match(r"^pylint:\s*disable\s*=(.*)$", comment)
+    if m_pl:
+        rules_s = m_pl.group(1).strip()
+        if not rules_s or rules_s.lower() == "all":
+            return True, "全局 pylint: disable 压制；请收敛到具体规则名"
+        return False, f"新增 pylint: disable={rules_s}"
+
+    # 4. Java Checkstyle / Sonar
+    m_cs = re.match(r"^CHECKSTYLE:OFF\b(.*)$", comment)
+    if m_cs:
+        rest = m_cs.group(1).strip(" :-\t")
+        if not rest:
+            return True, "裸 CHECKSTYLE:OFF 压制；请指定规则名或附行内原因"
+        return False, f"新增 CHECKSTYLE:OFF ({rest})"
+    m_sn = re.match(r"^NOSONAR\b(.*)$", comment)
+    if m_sn:
+        rest = m_sn.group(1).strip(" :-\t")
+        if not rest:
+            return True, "裸 NOSONAR 压制；请修根因或附行内原因"
+        return False, f"新增 NOSONAR ({rest})"
+
+    # 5. Go //nolint
+    m_go = re.match(r"^nolint\b(.*)$", comment)
+    if m_go:
+        rest = m_go.group(1).strip()
+        if not rest.startswith(":") or not rest[1:].split()[0:1]:
+            return True, "裸 //nolint 全局压制；请收敛到具体 linter（如 //nolint:errcheck // 原因）"
+        return False, f"新增 //nolint{rest}"
+
+    return None
+
+
+def scan_added_hazards(
+    rel_path: str,
+    added_lines: list[tuple[int, str]],
+    test_file: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     findings: list[dict[str, Any]] = []
+    suppressions: list[dict[str, Any]] = []
     lower = rel_path.lower()
     is_sql_mapper = lower.endswith(("mapper.xml", ".sql"))
 
     for ln_no, line in added_lines:
         if DEBUG_TAG_RE.search(line):
             findings.append({"rule": "DEBUG_TAG", "path": rel_path, "line": ln_no, "detail": "残留 [DEBUG-*] 调试日志"})
+        secret_hit = False
         sm = HARDCODED_SECRET_RE.search(line)
         if sm:
             val_low = sm.group(1).lower()
             if not any(h in val_low for h in SECRET_SAFE_HINTS) and not val_low.startswith(("${", "$")):
                 findings.append({"rule": "HARDCODED_SECRET", "path": rel_path, "line": ln_no, "detail": "疑似硬编码密钥/密码"})
+                secret_hit = True
+        if not secret_hit:
+            hm = HIGH_CONF_SECRET_RE.search(line)
+            if hm:
+                tok_low = hm.group(0).lower()
+                if not any(h in tok_low for h in TOKEN_SAFE_HINTS):
+                    findings.append({"rule": "HARDCODED_SECRET", "path": rel_path, "line": ln_no, "detail": "命中高置信私钥/Token 前缀"})
+        if not test_file:
+            sup = detect_lint_suppression(line, is_sql_mapper)
+            if sup is not None:
+                is_bare, detail = sup
+                if is_bare:
+                    findings.append({"rule": "LINT_SUPPRESS", "path": rel_path, "line": ln_no, "detail": detail})
+                else:
+                    suppressions.append({"rule": "LINT_SUPPRESS_SCOPED", "path": rel_path, "line": ln_no, "detail": detail})
         if test_file or _is_comment_line(line, is_sql_mapper):
             continue
         if is_sql_mapper and MYBATIS_UNSAFE_RE.search(line):
@@ -405,7 +556,8 @@ def scan_added_hazards(rel_path: str, added_lines: list[tuple[int, str]], test_f
             findings.append({"rule": "EMPTY_CATCH", "path": rel_path, "line": ln_no, "detail": "空 catch / except: pass 吞异常"})
 
     findings.sort(key=lambda x: (x["line"], x["rule"]))
-    return findings
+    suppressions.sort(key=lambda x: x["line"])
+    return findings, suppressions
 
 
 def classify_file(
@@ -417,7 +569,7 @@ def classify_file(
     file_limit: int,
     new_file_limit: int,
     growth_limit: int,
-) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     path = rec["path"].replace("\\", "/")
     status, added, deleted = rec["status"], rec["added"], rec["deleted"]
     net = added - deleted
@@ -457,9 +609,10 @@ def classify_file(
 
     # 2. 增量静态高危扫描
     static_findings: list[dict[str, Any]] = []
+    suppressions: list[dict[str, Any]] = []
     if not doc_file:
         added_lines = get_added_lines(repo, diff_args, rec)
-        static_findings = scan_added_hazards(path, added_lines, test_file)
+        static_findings, suppressions = scan_added_hazards(path, added_lines, test_file)
         if static_findings:
             rules = sorted({f["rule"] for f in static_findings})
             reasons.append(f"静态告警({','.join(rules)})")
@@ -500,8 +653,9 @@ def classify_file(
         "risk": risk,
         "reasons": reasons,
         "spec_matched": spec_matched,
+        "is_test": test_file,
     }
-    return item, static_findings
+    return item, static_findings, suppressions
 
 
 def render_markdown(report: dict[str, Any]) -> str:
@@ -527,6 +681,12 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("### 静态高危告警（需优先清零）")
         for f in report["static_findings"]:
             lines.append(f"- `[{f['rule']}]` `{f['path']}:{f['line']}` — {f['detail']}")
+        lines.append("")
+
+    if report.get("suppressions"):
+        lines.append("### 新增静态检查压制（已收敛规则，不阻断 --strict，请顺手核对理由）")
+        for s in report["suppressions"]:
+            lines.append(f"- `{s['path']}:{s['line']}` — {s['detail']}")
         lines.append("")
 
     for lvl, title in (
@@ -584,18 +744,38 @@ def main() -> int:
             warnings.append("兼容模式：当前读取旧档案 `zengbh-profile.md`，建议重命名为 `.agent/profile.md`。")
 
     spec_path = Path(args.spec).resolve() if args.spec else None
-    spec_entries = parse_spec_changes(spec_path) if spec_path else []
+    spec_entries: list[dict[str, Any]] = []
+    if spec_path:
+        if not spec_path.is_file():
+            warnings.append(f"指定的定稿不存在：{spec_path}（已跳过越界校验）。")
+        else:
+            spec_entries = parse_spec_changes(spec_path)
+            if not spec_entries:
+                warnings.append(f"定稿未解析出改动清单条目：{spec_path}（越界校验未生效）。")
     scope_label, diff_args, raw_files = collect_diff_files(repo, args.base)
 
     classified: list[dict[str, Any]] = []
     all_findings: list[dict[str, Any]] = []
+    all_suppressions: list[dict[str, Any]] = []
     for _, rec in sorted(raw_files.items()):
-        item, findings = classify_file(
+        item, findings, sups = classify_file(
             repo, diff_args, rec, spec_entries, tdd_keywords,
             args.file_limit, args.new_file_limit, args.growth_limit,
         )
         classified.append(item)
         all_findings.extend(findings)
+        all_suppressions.extend(sups)
+
+    tdd_hit_files = [
+        x["path"] for x in classified
+        if any(r.startswith("命中强制TDD范围(") for r in x["reasons"])
+    ]
+    if tdd_hit_files and not any(x["is_test"] for x in classified):
+        preview = "、".join(f"`{p}`" for p in tdd_hit_files[:5])
+        extra = f" 等 {len(tdd_hit_files)} 个文件" if len(tdd_hit_files) > 5 else ""
+        warnings.append(
+            f"命中强制 TDD 范围（{preview}{extra}），但本次改动未包含任何测试文件；请补齐测试或在交付中说明缺 Seam 原因。"
+        )
 
     counts = {
         "total": len(classified),
@@ -623,6 +803,7 @@ def main() -> int:
         "summary": counts,
         "recommended_tier": tier,
         "static_findings": all_findings,
+        "suppressions": all_suppressions,
         "files": classified,
         "warnings": warnings,
     }

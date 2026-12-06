@@ -115,6 +115,55 @@ class TestLintKit(unittest.TestCase):
         self.assertIn("__pycache__/", gitignore)
         self.assertIn("*.pyc", gitignore)
 
+    def test_codex_openai_yaml_explicit_only_enforced(self) -> None:
+        cases = [
+            ("missing", None, "缺少 Codex 显式触发配置"),
+            ("allow_true", "policy:\n  allow_implicit_invocation: true\n", "Codex 显式触发配置无效"),
+            ("commented", "policy:\n  # allow_implicit_invocation: false\n", "Codex 显式触发配置无效"),
+            ("wrong_parent", "other:\n  allow_implicit_invocation: false\n", "Codex 显式触发配置无效"),
+            ("nested_key", "policy:\n  nested:\n    allow_implicit_invocation: false\n", "Codex 显式触发配置无效"),
+            ("tab_indent", "policy:\n\tallow_implicit_invocation: false\n", "Codex 显式触发配置无效"),
+        ]
+        for label, content, expected_msg in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                (root / "templates").mkdir()
+                shutil.copy(
+                    KIT_ROOT / "templates" / "project-profile.example.md",
+                    root / "templates" / "project-profile.example.md",
+                )
+                skill_dir = root / "skills" / "demo"
+                skill_dir.mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_text(
+                    "---\nname: demo\ndescription: test\ndisable-model-invocation: true\n---\nbody\n",
+                    encoding="utf-8",
+                )
+                if content is not None:
+                    agents_dir = skill_dir / "agents"
+                    agents_dir.mkdir()
+                    (agents_dir / "openai.yaml").write_text(content, encoding="utf-8")
+                errs = lint_kit.check_skills_and_profile_keys(root, phase1=True)
+                self.assertTrue(any(expected_msg in e for e in errs), (label, errs))
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "templates").mkdir()
+            shutil.copy(
+                KIT_ROOT / "templates" / "project-profile.example.md",
+                root / "templates" / "project-profile.example.md",
+            )
+            skill_dir = root / "skills" / "demo"
+            (skill_dir / "agents").mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                "---\nname: demo\ndescription: test\ndisable-model-invocation: true\n---\nbody\n",
+                encoding="utf-8",
+            )
+            (skill_dir / "agents" / "openai.yaml").write_text(
+                "policy:\n  allow_implicit_invocation: false\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(lint_kit.check_skills_and_profile_keys(root, phase1=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

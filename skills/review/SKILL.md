@@ -13,7 +13,7 @@ argument-hint: [改动范围或定稿路径]
 ```powershell
 python <KIT>/scripts/review_preflight.py --workspace <仓库> [--base <基线>] [--spec <定稿>] --strict
 ```
-脚本自动读 `.agent/profile.md`（含 `mandatory_tdd_paths`）、标越界改动，并扫描新增行坏味道（`[DEBUG-`、`${}`、硬编码密钥、空 `catch`、浮点金额）。静态告警须归零且退出码为 0 后才进入审码。
+脚本自动读 `.agent/profile.md`（含 `mandatory_tdd_paths`）、标越界改动，并扫描新增行坏味道（`[DEBUG-`、`${}`、硬编码密钥、空 `catch`、浮点金额、裸压制）。静态告警须归零且退出码为 0 后才进入审码。
 
 ## 2. 按脚本档位执行
 
@@ -21,9 +21,9 @@ python <KIT>/scripts/review_preflight.py --workspace <仓库> [--base <基线>] 
 | :--- | :--- | :--- |
 | **轻量快审** | 全为 `LOW` | 核对 diff 摘要，不调第二顾问。 |
 | **标准快审** | 有 `MEDIUM` 无 `HIGH` | 主控按 6 类标准逐文件审查，不调第二顾问。 |
-| **深度审查** | 有 `HIGH`/越界/静态告警/命中 `mandatory_tdd_paths` | 先核越界（发散退回）；**必读 [backend-hazards.md](../../references/backend-hazards.md)**；`advisor_cmd` 非空时仅交定稿与 `HIGH` 清单给第二顾问（≤2 轮；空则降级只读子代理）。 |
+| **深度审查** | 有 `HIGH`/越界/静态告警/命中 `mandatory_tdd_paths` | 先核越界（发散退回），补查 grep 漏掉的隐式契约（JSON/DB 列/MQ/序列化/三方库语义）；**必读 [backend-hazards.md](../../references/backend-hazards.md)**；`advisor_cmd` 非空时仅交定稿与 `HIGH` 清单给第二顾问（≤2 轮；空则降级只读子代理）。 |
 
-**回读铁律**：外部审查返回的每条挡上线，主控必须亲手回读 `file:line` 源码确认成立后再改码或汇报；误报直接过滤并写理由。
+**回读与证伪**：外部返回的每条挡上线须亲手回读 `file:line` 确认，误报直接过滤并写理由；有分歧或高危项能低成本跑测时，优先用单测/最小脚本跑红证伪。
 
 ## 3. 挡上线 6 类标准
 1. 算错钱、金额精度或计费错误；
@@ -33,4 +33,4 @@ python <KIT>/scripts/review_preflight.py --workspace <仓库> [--base <基线>] 
 5. 发错外部消息、错误异步任务或重复回调副作用；
 6. 发布事故（启动失败、缺依赖、锁表 DDL、死循环、资源耗尽）。
 
-每条须给 **4 项证据**：`file:line`、可达调用路径、触发输入、后果与修复方向；说不清触发路径降级为“建议”。无问题须明写：**“无挡上线问题”**。
+每条须给 **4 项证据**：`file:line`、可达调用路径、触发输入、后果与修复方向，并标明停在静态回读或运行实证；说不清路径降级为“建议”。无问题明写：**“无挡上线问题”**。

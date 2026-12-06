@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/en/hero.svg" width="100%" alt="zengbh-mode v2.0.0 — Lean, deterministic AI engineering workflow kit with 10 manual skills, 4 stdlib Python gates, and 61.6% smaller runtime context" />
+  <img src="./assets/readme/en/hero.svg" width="100%" alt="zengbh-mode v2.0.0 — Lean, deterministic AI engineering workflow kit with 10 manual skills, 4 stdlib Python gates, and 60.4% smaller runtime context" />
 </p>
 
 <p align="center">
@@ -12,21 +12,21 @@
 
 **zengbh-mode** is a **lean, deterministic-first, manual-only** AI engineering workflow kit for **Claude Code, Codex, and Gemini CLI** (native Windows PowerShell 7 & Unix). Core rule: **anything enforceable by code, types, lint, tests, or scripts never stays as prose.**
 
-- **Zero surprise triggers** — All 10 skills set `disable-model-invocation: true`, loading only one requested stage at a time.
+- **Zero surprise triggers** — All 10 skills set `disable-model-invocation: true` plus `agents/openai.yaml` (`allow_implicit_invocation: false` for Codex), loading only one requested stage at a time.
 - **Exit-code enforcement** — 4 zero-dependency Python 3.10+ stdlib scripts handle init, context resolution, section-aware validation, preflight scanning, and global/workspace governance.
 - **Zero repo pollution** — `zkit.py init` idempotently registers `.agent/` in the main repository's `.git/info/exclude`, working across every `git worktree` without editing `.gitignore`.
 
 ## Measured Impact
 
 <p align="center">
-  <img src="./assets/readme/en/proof.svg" width="100%" alt="Active runtime payload comparison between v1.0.0 (73,783 B) and v2.0.0 (28,299 B), a 61.6% reduction with 1,909 B average per stage" />
+  <img src="./assets/readme/en/proof.svg" width="100%" alt="Active runtime payload comparison between v1.0.0 (73,783 B) and v2.0.0 (29,216 B), a 60.4% reduction with 2,001 B average per stage" />
 </p>
 
 Measured in LF-normalized UTF-8 bytes and enforced in CI across Ubuntu and Windows by `scripts/lint_kit.py`:
 
-- **61.6% smaller total payload** — Active `skills/ + references/` dropped from `73,783 B` (v1, 13 skills) to `28,299 B` (`19,092 B` across 10 `SKILL.md` + `1,744 B` across 2 templates + `7,463 B` across 4 on-demand references).
-- **`1,909 B` average per stage** — Calling one stage loads only its matching skill (`2.6%` of v1's total); heavy checklists (locks, idempotency, transactions, TDD) live under `references/` and load strictly on trigger.
-- **`0 B` runtime tax for gates** — All 4 Python scripts run out-of-band in the shell and ship with 24 stdlib unit tests.
+- **60.4% smaller total payload** — Active `skills/ + references/` dropped from `73,783 B` (v1, 13 skills) to `29,216 B` (`20,009 B` across 10 `SKILL.md` + `1,744 B` across 2 templates + `7,463 B` across 4 on-demand references).
+- **`2,001 B` average per stage** — Calling one stage loads only its matching skill (`2.7%` of v1's total); heavy checklists (locks, idempotency, transactions, TDD) live under `references/` and load strictly on trigger.
+- **`0 B` runtime tax for gates** — All 4 Python scripts run out-of-band in the shell and ship with 30 stdlib unit tests.
 
 ## Architecture
 
@@ -67,10 +67,10 @@ Measured in LF-normalized UTF-8 bytes and enforced in CI across Ubuntu and Windo
 
 | Script | Responsibility |
 | :--- | :--- |
-| `scripts/zkit.py` | `init` (`.agent/` + `.git/info/exclude`), `context` (worktree-aware summary + inlined non-template `glossary.md`), `validate` (blocks TBD/pending in core sections while allowing `## 非阻塞待确认` and inline code `` `TODO` ``; checks risk tags on top-level bullets only) |
-| `scripts/review_preflight.py` | True `git merge-base` diff, scope-creep check across `## 改动清单` + `## Deltas`, `mandatory_tdd_paths` tiering, and 5 incremental static scans (`[DEBUG-`, MyBatis `${}` skipping SQL `--` comments, hardcoded secrets, multiline empty `catch`/`except: pass`, token-aware float money) |
-| `scripts/audit_workspace.py` | `--scope global` (usable outside Git repos: style files `≤ 1.6 KB`, workflow-bleed, duplicate/v1/bad-link mounts) + private-layer health + L0–L3 doc lifecycle + branch/worktree board (distinguishes 0-commit empty branches from merged branches) |
-| `scripts/lint_kit.py` | Self-check gate: `≤ 4` scripts, LF-normalized byte budgets, required files, forbidden patterns & local path leaks, dead links, 10-skill frontmatter & profile key consistency |
+| `scripts/zkit.py` | `init` (`.agent/` + `.git/info/exclude`), `context` (worktree-aware summary + inlined non-template `glossary.md`), `validate` (nested-fence-aware; blocks TBD/pending in core sections while allowing `## 非阻塞待确认` and inline code `` `TODO` ``), `parity` (`git patch-id --stable` cross-branch cherry-pick verification & mine-vs-others commit triage) |
+| `scripts/review_preflight.py` | True `git merge-base` diff, scope-creep check across `## 改动清单` + `## Deltas` (warns on missing/empty `--spec`), `mandatory_tdd_paths` tiering + zero-test warning, and 6 incremental static scans (`[DEBUG-`, MyBatis `${}` skipping SQL `--` comments, hardcoded secrets & private-key/token prefixes, bare/blanket lint suppressions `LINT_SUPPRESS`, multiline empty `catch`/`except: pass`, token-aware float money) |
+| `scripts/audit_workspace.py` | `--scope global` (usable outside Git repos: style files `≤ 1.6 KB`, workflow-bleed, duplicate/v1/bad-link mounts) + private-layer health + L0–L3 doc lifecycle + branch/worktree board (distinguishes 0-commit empty branches from merged branches; splits tracked `wip` edits from untracked `scratch` files) |
+| `scripts/lint_kit.py` | Self-check gate: `≤ 4` scripts, LF-normalized byte budgets, required files, forbidden patterns & local path leaks, dead links, 10-skill frontmatter + Codex `agents/openai.yaml` & profile key consistency |
 
 ## Quick Start
 
@@ -122,6 +122,8 @@ Run blinded, isolated worktree trials from the same clean commit (3 runs × 4 ba
 - **Group C**: Global style only (0 skills, 0 protocols, 0 scripts)
 
 **Pre-registered prune rules**: ① Require `Median(A) - Median(C) ≥ +12` and `Median(A) - Median(B) ≥ +6` (100-pt rubric: 60 objective diff/hidden tests + 40 alignment); ② delete any file unread across 3 consecutive target tasks; ③ recurring failures (`≥ 2×`) must become scripts/lint/tests—never extra prose.
+
+**Blinding & contamination controls**: ① Exclude `eval/test/judge/experiment/rubric/score/compare/benchmark` from candidate-visible dirs, branch names, and prompts; ② audit raw transcripts to confirm actual file reads and flag cross-arm reads of `git log` or sibling branches; ③ cross-vendor judge grades stripped diffs only (no branch names, SHAs, or agent notes), swapping A/B order across two passes (flips count as ties) and checking verbosity bias; ④ include 1 simple negative-control task to detect over-engineering.
 
 </details>
 

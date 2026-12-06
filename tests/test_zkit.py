@@ -260,6 +260,155 @@ class TestZkitIntegration(unittest.TestCase):
             self.assertIn("已按 8192 B 上限截断", d_big["glossary"]["content"])
             self.assertTrue(any("8192 B" in w for w in d_big["warnings"]))
 
+    def test_validate_spec_handles_nested_4backtick_fence(self) -> None:
+        """4 反引号围栏内嵌 3 反引号示例中的 ## 标题与 TODO 不得误触发校验失败。"""
+        lines = [
+            "状态：方案已定稿 2026-12-06",
+            "## 1. 目标",
+            "示例文档如下：",
+            "````markdown",
+            "```text",
+            "## 伪造标题",
+            "这里有 TODO 待定 仅作示例",
+            "```",
+            "待确认 仍在四反引号围栏内",
+            "````",
+            "## 2. 业务规则与边界",
+            "- 正常规则。",
+            "## 3. 改动清单",
+            "- [低] `src/Demo.java`：新增说明。",
+            "## 4. 测试清单",
+            "- 单测通过。",
+            "## 5. 发版顺序",
+            "1. 发布服务。",
+        ]
+        res = zkit.validate_spec(lines)
+        self.assertTrue(res["ok"], res["errors"])
+
+    def test_parity_detects_matching_cherry_pick_missing_and_conflict_drift(self) -> None:
+        """zkit.py parity：干净 cherry-pick 判一致并分拣他人提交；漏提或解冲突改写返回退出码 1。"""
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            repo.mkdir()
+            _init_git_repo(repo)
+
+            # 个人分支提交 2 个补丁
+            subprocess.run(["git", "checkout", "-b", "feat/mine"], cwd=repo, check=True, capture_output=True)
+            (repo / "a.txt").write_text("alpha\n", encoding="utf-8", newline="\n")
+            subprocess.run(["git", "add", "a.txt"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "feat: add a"], cwd=repo, check=True, capture_output=True)
+            sha_a = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+            (repo / "b.txt").write_text("beta\n", encoding="utf-8", newline="\n")
+            subprocess.run(["git", "add", "b.txt"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "feat: add b"], cwd=repo, check=True, capture_output=True)
+            sha_b = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+            # 共享测试分支：含同事提交 + cherry-pick sha_a & sha_b
+            subprocess.run(["git", "checkout", "-b", "test", "main"], cwd=repo, check=True, capture_output=True)
+            (repo / "colleague_t.txt").write_text("ct\n", encoding="utf-8", newline="\n")
+            subprocess.run(["git", "add", "colleague_t.txt"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "other: test branch commit"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "cherry-pick", sha_a, sha_b], cwd=repo, check=True, capture_output=True)
+
+            # 需求分支：含同事提交 + 先只 cherry-pick sha_a（故意漏 sha_b）
+            subprocess.run(["git", "checkout", "-b", "release/req", "main"], cwd=repo, check=True, capture_output=True)
+            (repo / "colleague_r.txt").write_text("cr\n", encoding="utf-8", newline="\n")
+            subprocess.run(["git", "add", "colleague_r.txt"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "--author", "Alice <alice@example.com>", "-m", "other: req commit"],
+                cwd=repo, check=True, capture_output=True,
+            )
+            subprocess.run(["git", "cherry-pick", sha_a], cwd=repo, check=True, capture_output=True)
+
+            p_miss = subprocess.run(
+                [
+                    sys.executable, str(SCRIPTS_DIR / "zkit.py"), "parity",
+                    "--workspace", str(repo), "--base", "main",
+                    "--source", "feat/mine", "--target", "release/req", "--test", "test", "--json",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_miss.returncode, 1, p_miss.stdout + p_miss.stderr)
+            d_miss = json.loads(p_miss.stdout)
+            self.assertFalse(d_miss["ok"])
+            self.assertEqual([x["subject"] for x in d_miss["missing_in_target"]], ["feat: add b"])
+            self.assertEqual(d_miss["missing_in_test"], [])
+
+            # 补齐 sha_b 后应返回 0 且正确分拣本需求/他人提交
+            subprocess.run(["git", "cherry-pick", sha_b], cwd=repo, check=True, capture_output=True)
+            p_ok = subprocess.run(
+                [
+                    sys.executable, str(SCRIPTS_DIR / "zkit.py"), "parity",
+                    "--workspace", str(repo), "--base", "main",
+                    "--source", "feat/mine", "--target", "release/req", "--test", "test", "--json",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_ok.returncode, 0, p_ok.stdout + p_ok.stderr)
+            d_ok = json.loads(p_ok.stdout)
+            self.assertTrue(d_ok["ok"])
+            self.assertEqual(len(d_ok["target_mine"]), 2)
+            self.assertEqual([x["author"] for x in d_ok["target_others"]], ["Alice"])
+
+            # 模拟解冲突改写：新建分支把 b.txt 内容改掉，patch-id 必须失配返回 1
+            subprocess.run(["git", "checkout", "-b", "release/drifted", "main"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "cherry-pick", sha_a], cwd=repo, check=True, capture_output=True)
+            (repo / "b.txt").write_text("beta-altered-in-conflict\n", encoding="utf-8", newline="\n")
+            subprocess.run(["git", "add", "b.txt"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "feat: add b"], cwd=repo, check=True, capture_output=True)
+            p_drift = subprocess.run(
+                [
+                    sys.executable, str(SCRIPTS_DIR / "zkit.py"), "parity",
+                    "--workspace", str(repo), "--base", "main",
+                    "--source", "feat/mine", "--target", "release/drifted",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_drift.returncode, 1)
+            self.assertIn("feat: add b", p_drift.stdout)
+
+    def test_worktree_own_profile_resolves_relative_specs_dir_locally(self) -> None:
+        """子 worktree 拥有独立 .agent/profile.md 时，相对路径 specs_dir 应解析到该 worktree 而非主仓。"""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            main_repo = root / "main"
+            main_repo.mkdir()
+            _init_git_repo(main_repo)
+
+            (main_repo / ".agent" / "specs").mkdir(parents=True)
+            (main_repo / ".agent" / "profile.md").write_text("- `specs_dir`: `.agent/specs`\n", encoding="utf-8")
+            (main_repo / ".agent" / "specs" / "main-only.md").write_text("状态：开发中 2026-12-06\n", encoding="utf-8")
+
+            wt_own = root / "wt-own"
+            subprocess.run(["git", "worktree", "add", "-b", "feat/own", str(wt_own), "main"], cwd=main_repo, check=True, capture_output=True)
+            (wt_own / ".agent" / "specs").mkdir(parents=True)
+            (wt_own / ".agent" / "profile.md").write_text("- `specs_dir`: `.agent/specs`\n", encoding="utf-8")
+            (wt_own / ".agent" / "specs" / "wt-spec.md").write_text("状态：待提测 2026-12-06\n", encoding="utf-8")
+
+            wt_inherit = root / "wt-inherit"
+            subprocess.run(["git", "worktree", "add", "-b", "feat/inherit", str(wt_inherit), "main"], cwd=main_repo, check=True, capture_output=True)
+
+            p_own = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "zkit.py"), "context", "--workspace", str(wt_own), "--json"],
+                check=True, capture_output=True, text=True, encoding="utf-8",
+            )
+            d_own = json.loads(p_own.stdout)
+            self.assertEqual(Path(d_own["specs_dir"]).resolve(), (wt_own / ".agent" / "specs").resolve())
+            self.assertEqual([s["path"] for s in d_own["active_specs"]], ["wt-spec.md"])
+
+            p_inh = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "zkit.py"), "context", "--workspace", str(wt_inherit), "--json"],
+                check=True, capture_output=True, text=True, encoding="utf-8",
+            )
+            d_inh = json.loads(p_inh.stdout)
+            self.assertEqual(Path(d_inh["specs_dir"]).resolve(), (main_repo / ".agent" / "specs").resolve())
+            self.assertEqual([s["path"] for s in d_inh["active_specs"]], ["main-only.md"])
+
 
 if __name__ == "__main__":
     unittest.main()

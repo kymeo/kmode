@@ -30,4 +30,4 @@ argument-hint: <需求路径/链接> [拷问]
 - 命中 `[高]` 风险、≥ 3 个模块或复杂状态流转时，按 [report-viewer.template.html](../../templates/report-viewer.template.html) 生成同名 `.html` 离线评审页。
 
 ## 5. 交接
-汇报要点、非阻塞待确认项与路径；建议切干净新会话执行 `/zengbh-mode <定稿路径>`。
+汇报要点、非阻塞待确认项与路径；末尾附一行可复制的新会话承接提示词（`/zengbh-mode <定稿路径>` + 状态与下一步）。
