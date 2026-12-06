@@ -1,113 +1,130 @@
 <p align="center">
-  <img src="assets/readme/en/hero.gif" alt="zengbh-mode — Manual-only, project-decoupled engineering workflow plugin for Claude Code and Antigravity" width="100%" />
+  <img src="./assets/readme/zh/hero.svg" width="100%" alt="zengbh-mode v2.0.0 — 确定性优先的 AI 工程工作流套件：10 个手动技能、4 个零依赖 Python 门禁脚本、运行时上下文缩减 61.6%" />
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#architecture">Architecture</a> · <a href="#workflow-map">Workflow</a> · <a href="#quick-start">Quick Start</a> · <a href="#skill-catalog">Skills</a>
+  <a href="#实测收益">实测收益</a> · <a href="#三层架构">三层架构</a> · <a href="#研发主线与技能">技能与门禁</a> · <a href="#快速上手">快速上手</a> · <a href="#本地验证">本地验证</a>
 </p>
 
 ---
 
-**zengbh-mode** is a manual-only, project-decoupled engineering workflow kit for **Claude Code** (and **Antigravity** via file-based skill routing). It replaces bloated always-on prompts with **13 focused stage skills** loaded strictly on demand—keeping personal rules, private repository facts, and reusable workflow standards cleanly separated.
+**zengbh-mode** 是一套面向 **Claude Code、Codex 与 Gemini CLI**（原生支持 Windows PowerShell 7 与 Unix）的**极简、确定性优先、纯手动触发** AI 工程工作流套件。核心信条只有一条：**能用代码、类型、Lint、单测或脚本 100% 拦住的，绝不写成自然语言。**
 
-- **Zero surprise triggers** — Every skill sets `disable-model-invocation: true`, eliminating unsolicited auto-triggers and context bloat.
-- **Status-driven routing** — Call `/zengbh-mode <spec-or-task>` once; the router reads your spec's status line and loads only the matching stage file.
-- **Safe to open-source** — Repo-specific branches, CI/CD, and databases live in `.agent/zengbh-profile.md` inside each project, never inside this plugin.
+- **零误触发**：全部 10 个技能均设 `disable-model-invocation: true`，仅在你显式调用时按需加载单个阶段。
+- **硬退出码门禁**：4 个零依赖 Python 3.10+ 标准库脚本负责初始化、上下文回溯、分区校验、预检分档与全局/仓内治理，以退出码阻断问题而非靠口头提醒。
+- **零仓库污染**：`zkit.py init` 将 `.agent/` 幂等写入主仓 `.git/info/exclude`，天然覆盖所有 `git worktree`，绝不改动团队 `.gitignore`。
 
-## Architecture
-
-<p align="center">
-  <img src="assets/readme/en/architecture.svg" alt="Strict 3-layer separation: Global Rules, Project Profile, and Portable Skill Kit" width="100%" />
-</p>
-
-| Layer | Location | Responsibility | Scope |
-| --- | --- | --- | --- |
-| **01 · Global Rules** | `CLAUDE.md` / `GEMINI.md` | Persona, communication style, universal safety redlines | Personal (cross-repo) |
-| **02 · Project Profile** | `<repo>/.agent/zengbh-profile.md` | Branches, CI/CD, databases, environment facts (git worktree-aware) | Private per repo |
-| **03 · Portable Skill Kit** | `zengbh-mode` (this repo) | 100% generic engineering stages and quality bars | Open-source & reusable |
-
-## Workflow Map
+## 实测收益
 
 <p align="center">
-  <img src="assets/readme/en/workflow.svg" alt="13 stage skills organized into Core Delivery Pipeline, Specialist Modules, and Methodology Foundations" width="100%" />
+  <img src="./assets/readme/zh/proof.svg" width="100%" alt="v1.0.0 与 v2.0.0 运行时上下文实测对比：16 个活跃文件从 73,783 B 降至 28,299 B，缩减 61.6%，单阶段平均载入 1,909 B" />
 </p>
 
-### Dual Entry Modes
+按 LF 归一化 UTF-8 字节统计（由 `scripts/lint_kit.py` 在 Ubuntu 与 Windows 双端 CI 强制卡控）：
 
-1. **Single router (recommended)** — `/zengbh-mode <spec-or-task>`
-   Reads the spec's first-line status (`方案已定稿` → `开发中` → `待提测` → `已提测` → `待上线` → `已上线`) or task intent, then loads only the single matching `SKILL.md`.
-2. **Direct stage command** — `/zengbh-mode:<stage>`
-   Jump straight into any stage without routing overhead.
+- **全量活跃文件缩减 61.6%**：`skills/ + references/` 从 v1 的 `73,783 B`（13 个技能）降至 `28,299 B`（10 个 `SKILL.md` 占 `19,092 B` + 2 份模板 `1,744 B` + 4 份按需参考 `7,463 B`）。
+- **单阶段平均仅 `1,909 B`**：一次调用只读单个匹配技能（仅占 v1 全量的 `2.6%`）；并发锁、幂等、事务、TDD 等重规则全部下沉到 `references/` 按条件加载。
+- **4 个脚本 `0 B` 上下文税**：`zkit.py`、`review_preflight.py`、`audit_workspace.py`、`lint_kit.py` 全部在终端执行，自带 24 项标准库单元测试。
 
-## Quick Start
+## 三层架构
 
-### 1. Install the plugin
+<p align="center">
+  <img src="./assets/readme/zh/architecture.svg" width="100%" alt="三层解耦架构（全局沟通层、项目私有层、通用技能门禁层）与双出口纠偏飞轮（优先转单测与 Lint，兜底写 glossary.md）" />
+</p>
 
-**Option A — Marketplace install (recommended for most users)**
+| 层级 | 位置 | 职责边界 | 模板 |
+| :--- | :--- | :--- | :--- |
+| **01 · 全局沟通层** | 用户全局 `CLAUDE.md` / `GEMINI.md` / `AGENTS.md` | 仅管说话与排版（建议 `≤ 1.6 KB`），禁入流程与脚本 | [global-style.example.md](templates/global-style.example.md) |
+| **02 · 项目私有层** | `<repo>/.agent/{profile,glossary,inbox}.md` | 环境插槽、隐性业务口径（`≤ 8 KB`，`context` 自动内联有效条目）、中途纠偏暂存 | [project-profile.example.md](templates/project-profile.example.md)、[glossary.example.md](templates/glossary.example.md) |
+| **03 · 通用技能与门禁** | `zengbh-mode`（本仓库） | 10 个按需技能 + 4 份 `references/` + 4 个零依赖 Python 脚本 | [java-archunit-checkstyle.md](templates/gates/java-archunit-checkstyle.md)、[ts-py-lint-gates.md](templates/gates/ts-py-lint-gates.md) |
 
-```bash
-/plugin marketplace add zeng-bohan/zengbh-mode
-/plugin install zengbh-mode@zengbh-mode
-```
+> **人机双格式分流**：给 AI 接力的定稿采用极简 KV + 路径锚点 + Append-Only `## Deltas`；高危方案、状态流转或复杂复盘可按需基于 [report-viewer.template.html](templates/report-viewer.template.html)（`≤ 2 KB`，内联 SVG，零 JS）生成离线单文件 HTML 评审页。
 
-**Option B — Local live-editing (recommended for personal maintenance)**
+## 研发主线与技能
 
-Link this repository into `~/.claude/skills/zengbh-mode` so edits to any `SKILL.md` hot-reload immediately:
+<p align="center">
+  <img src="./assets/readme/zh/workflow.svg" width="100%" alt="状态驱动研发主线：总路由 /zengbh-mode 按定稿首行状态按需加载 plan、build、review、test、release 或独立技能 debug、data、meta、govern" />
+</p>
+
+### 10 个手动技能
+
+| 技能 | 定位 | 核心职责 |
+| :--- | :--- | :--- |
+| `/zengbh-mode` | 总路由 | 运行 `zkit.py context` 读定稿状态行或入参，仅加载 1 个匹配子技能 |
+| `/zengbh-mode:plan` | 方案设计 | 查事实、阻塞过滤对齐、产定稿并分区校验，高危按需出离线 SVG HTML |
+| `/zengbh-mode:build` | 编码实现 | 按 `branch_strategy` 建分支，命中 `mandatory_tdd_paths` 垂直切片 TDD，跑测与门禁 |
+| `/zengbh-mode:review` | 代码审查 | 必跑 `review_preflight.py --strict` 硬扫分档，`HIGH` 档按需读高危反例清单 |
+| `/zengbh-mode:test` | 提测自测 | 隔离合入测试分支、核对构建与启动日志、条件交付 `api_doc_handoff`、冒烟写入 `## Deltas` |
+| `/zengbh-mode:release` | 上线发布 | 合入需求分支、分拣差异提交、核对生产只读现状出清单（全区零待定校验）、上线后验收 |
+| `/zengbh-mode:debug` | 根因排错 | 脱敏先行、无稳定红循环禁改源码、3–5 可证伪假设、回归锁死 |
+| `/zengbh-mode:data` | 可选技能 | 数据分析、留存与收入测算的 8 条证据与口径铁律 |
+| `/zengbh-mode:meta` | 双出口沉淀 | 消费 `.agent/inbox.md`，优先转单测/Lint 门禁（`0 B` 税），其次先减后加写 `glossary.md` |
+| `/zengbh-mode:govern` | 仓库治理 | 只读巡检（`--scope all\|global\|docs\|board`）：三端全局风格与挂载（改前强制备份）、`.agent/` 隔离、L0–L3 文档与分支看板 |
+
+### 4 个零依赖脚本
+
+| 脚本 | 职责与关键机制 |
+| :--- | :--- |
+| `scripts/zkit.py` | `init`（初始化 `.agent/` 并幂等写 `.git/info/exclude`）、`context`（worktree 回溯主仓 + 自动内联非模板 `glossary.md`）、`validate`（核心区禁待定，放行 `## 非阻塞待确认` 与行内代码 `` `TODO` ``，仅顶层改动项要求风险标签） |
+| `scripts/review_preflight.py` | 基于 `git merge-base` 的真实分叉点对比、`## 改动清单` + `## Deltas` 越界校验、读 `mandatory_tdd_paths` 唯一分档，以及 5 类增量静态扫描（`[DEBUG-`、MyBatis `${}` 豁免 SQL `--` 注释、硬编码密钥、跨行空 `catch`/`except: pass`、多语言词边界浮点金额） |
+| `scripts/audit_workspace.py` | `--scope global`（非 Git 目录可用：查三端全局风格 `≤ 1.6 KB`、流程越界与重复/v1/错链挂载）+ 私有层健康 + L0–L3 文档体检（跳过上线清单、允许 `GEMINI.md`）+ 个人分支/worktree 看板（区分空分支与真实已合入分支） |
+| `scripts/lint_kit.py` | 本仓 CI 自检：4 脚本上限、LF 归一化字节预算、必备文件、禁词与本机路径泄漏、死链、10 技能 frontmatter 与 profile 配置键一致性 |
+
+## 快速上手
+
+### 1. 安装套件
+
+- **Claude Code（Marketplace）**：
+  ```bash
+  /plugin marketplace add zeng-bohan/zengbh-mode
+  /plugin install zengbh-mode@zengbh-mode
+  ```
+- **Claude Code（本地完整目录调试，推荐二次定制）**：
+  ```powershell
+  git clone https://github.com/zeng-bohan/zengbh-mode.git "<KIT>"
+  claude --plugin-dir "<KIT>"
+  ```
+- **Codex / Gemini CLI（完整克隆，按绝对路径调用）**：
+  克隆完整 `<KIT>` 仓库后，在提示词中按绝对路径读取 `<KIT>/skills/zengbh-mode/SKILL.md`（或 `<KIT>/skills/<阶段>/SKILL.md`）。
+
+> 切勿只把 `skills/zengbh-mode` 单独软链到宿主 skills 目录，否则会破坏 `../plan`、`../../references` 与 `<KIT>` 解析；终端执行脚本时 `<KIT>` 须为套件根目录绝对路径（或 `${CLAUDE_PLUGIN_ROOT}`）。
+
+### 2. 初始化目标业务仓并运行首次路由
 
 ```powershell
-# Windows (PowerShell)
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\zengbh-mode" -Target "path\to\zengbh-mode"
+# 1) 在业务仓主目录生成 .agent/ 并幂等写入 .git/info/exclude
+python "<KIT>/scripts/zkit.py" init --workspace "<业务仓路径>"
+
+# 2) 可选：巡检本机三端全局风格文件与套件挂载（无需 Git 仓）
+python "<KIT>/scripts/audit_workspace.py" --scope global
 ```
 
-```bash
-# macOS / Linux
-ln -s /path/to/zengbh-mode ~/.claude/skills/zengbh-mode
+按需填写 `.agent/profile.md`（可选插槽：`advisor_cmd`、`worker_cmd`、`quality_gate_cmd`、`api_doc_handoff`、`branch_strategy`），随后在对话中输入 `/zengbh-mode <需求或定稿路径>` 即可开工。
+
+> **v1 向下兼容**：若仓库仍使用旧文件名 `.agent/zengbh-profile.md`，`zkit.py`、`review_preflight.py` 与 `audit_workspace.py` 会自动兼容读取并输出迁移提示，不会私自覆盖。
+
+## 本地验证
+
+```powershell
+python -B scripts/lint_kit.py
+python -B -m unittest discover -s tests -v
 ```
 
-### 2. Add a project profile to your repo
+<details>
+<summary>展开：MVP 消融实验基线（避免“规则安慰剂”）</summary>
 
-Copy [`docs/project-profile.example.md`](docs/project-profile.example.md) into your target repository:
+在干净 Git Commit 上用独立 Worktree 跑三组盲测（每组 × 4 个后端任务 × 3 次复现，取中位数）：
 
-```bash
-mkdir -p .agent
-cp path/to/zengbh-mode/docs/project-profile.example.md .agent/zengbh-profile.md
-```
+- **Group A**：全局风格 + 完整 `zengbh-mode`（10 技能 + 4 参考 + 4 脚本）
+- **Group B**：全局风格 + 仅 [alignment-protocol.md](references/alignment-protocol.md)
+- **Group C**：仅全局风格（0 技能、0 协议、0 脚本）
 
-Fill in your repo's branch conventions, test commands, and environments. In git worktrees, `zengbh-mode` automatically resolves `.agent/zengbh-profile.md` from the main repository root.
+**预注册淘汰线**：① `Median(A) - Median(C) ≥ +12` 且 `Median(A) - Median(B) ≥ +6`（满分 100：客观产出/隐藏单测 60 + 对齐体感 40）；② 任意文档在目标场景连续 3 次未被读取即删除；③ 复现 ≥ 2 次的共性失败必须转为脚本/Lint/单测，禁止补写散文。
 
-## Skill Catalog
+</details>
 
-### Core Delivery Pipeline
+---
 
-| Command | Stage | What it does |
-| --- | --- | --- |
-| `/zengbh-mode:plan` | Planning | Read PRD/context, stress-test boundaries, produce an executable 9-part spec with second-opinion review |
-| `/zengbh-mode:build` | Implementation | Branch from spec, vertical-slice TDD, run tests, multi-angle self-review + second-opinion audit, push |
-| `/zengbh-mode:test` | QA & Staging | Merge to test branch, verify deployment, execute checklist, optional API doc handoff (`api_doc_handoff`), and smoke tests |
-| `/zengbh-mode:release` | Production | Triage commit diffs, generate release & rollback checklists, run read-only post-release verification |
-
-### Specialist Modules
-
-| Command | Focus | What it does |
-| --- | --- | --- |
-| `/zengbh-mode:review` | Code Review | Zero-config preflight (`review_preflight.py`) + evidence-backed code review & pre-release gating |
-| `/zengbh-mode:debug` | Troubleshooting | Systematic root-cause loop: reproduce, hypothesize, verify—no surface patches |
-| `/zengbh-mode:data` | Data Integrity | 8 iron rules for ratios, retention, conversion, revenue estimates, and formal reporting |
-| `/zengbh-mode:retro` | Retrospective | Distill root causes from complex releases or incidents into concise project rules |
-| `/zengbh-mode:govern` | Workspace Governance | Audit workspace hygiene, 4-layer doc lifecycle, and agent rule drift |
-
-### Methodology Foundations
-
-| Command | Focus | What it does |
-| --- | --- | --- |
-| `/zengbh-mode:grill` | Spec Stress-Test | Walk the decision tree round by round until zero hidden assumptions remain |
-| `/zengbh-mode:design` | Boundary Design | Deep modules, seams, and testability vocabulary (`DEEPENING.md`, `DESIGN-IT-TWICE.md`) |
-| `/zengbh-mode:tdd` | Test-Driven Dev | Vertical-slice red-green cycles testing public seams instead of implementation details |
-| `/zengbh-mode:agent-docs` | Skill Authoring | Write and trim concise `SKILL.md`, rules, and context docs for AI agents |
-
-## License
-
-MIT. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for third-party attributions.
-<sub>Static SVG source for the hero is preserved at <a href="assets/readme/en/hero.svg">assets/readme/en/hero.svg</a>.</sub>
+维护与编写规范见 [docs/authoring-guide.md](docs/authoring-guide.md) · 许可证与第三方归属见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。

@@ -1,47 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">3-Layer Separation Architecture</title>
-  <desc id="arch-desc">How Global Rules, Project Profile, and the Portable zengbh-mode Skill Kit stay strictly decoupled.</desc>
-  <rect width="1200" height="330" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
-
-  <text x="48" y="50" fill="#1C1917" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">Strict 3-Layer Separation</text>
-  <text x="48" y="76" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5">Keep personal rules, private repo facts, and open-source workflow logic cleanly isolated</text>
-
-  <!-- Layer 1 -->
-  <g transform="translate(48, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#FFF7ED"/>
-    <text x="68" y="37" text-anchor="middle" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 01</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="700">Global Rules</text>
-    <text x="20" y="100" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">CLAUDE.md / GEMINI.md</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• Persona &amp; communication style</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• Universal safety redlines</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="426" viewBox="0 0 1200 426" role="img" aria-labelledby="title desc">
+  <title id="title">Three-layer decoupled architecture and dual-exit learning loop</title>
+  <desc id="desc">Strict separation between Global Style, Project Private (.git/info/exclude), and Portable Kit, paired with a dual-exit learning loop via inbox.md and /zengbh-mode:meta.</desc>
+  <rect x="1" y="1" width="1198" height="424" rx="8" fill="#FAFAF8" stroke="#111214" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="42" rx="6" fill="#F2F2EE"/>
+  <rect x="2" y="34" width="1196" height="10" fill="#F2F2EE"/>
+  <line x1="2" y1="44" x2="1198" y2="44" stroke="#111214" stroke-width="1.5"/>
+  <!-- Corner registration crosshair -->
+  <g stroke="#111214" stroke-width="1.5">
+    <line x1="20" y1="23" x2="32" y2="23"/>
+    <line x1="26" y1="17" x2="26" y2="29"/>
+  </g>
+  <text x="44" y="29" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600" letter-spacing="0.4">SHEET 02 // ARCHITECTURE &amp; DUAL-EXIT LOOP</text>
+  <text x="1156" y="29" text-anchor="end" fill="#666970" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="500">ZERO REPO POLLUTION</text>
+  <!-- Left: 3 Decoupled Layers -->
+  <g transform="translate(48, 68)">
+    <rect width="700" height="98" rx="4" fill="#FFFFFF" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#F2F2EE"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#111214" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">01</text>
+    <text x="98" y="34" fill="#111214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700">GLOBAL STYLE</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#F2F2EE" stroke="#D4D4CE" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">≤ 1.6 KB</text>
+    <text x="98" y="61" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">CLAUDE.md · GEMINI.md · AGENTS.md</text>
+    <text x="98" y="86" fill="#666970" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18">Tone &amp; layout only — zero workflow prose</text>
+  </g>
+  <g transform="translate(48, 180)">
+    <rect width="700" height="98" rx="4" fill="#FFFFFF" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#F2F2EE"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#111214" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">02</text>
+    <text x="98" y="34" fill="#111214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700">PROJECT PRIVATE</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#F2F2EE" stroke="#D4D4CE" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">info/exclude</text>
+    <text x="98" y="61" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">.agent/{profile, glossary, inbox}.md</text>
+    <text x="98" y="86" fill="#666970" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18">Worktree-safe · untouched .gitignore · glossary ≤ 8 KB</text>
+  </g>
+  <g transform="translate(48, 292)">
+    <rect width="700" height="98" rx="4" fill="#111214" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#22242A"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#2F323A" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#FAFAF8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">03</text>
+    <text x="98" y="34" fill="#FAFAF8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700">PORTABLE KIT</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#22242A" stroke="#5A5E68" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#FAFAF8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">27.6 KiB</text>
+    <text x="98" y="61" fill="#B4B6BD" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">10 skills · 4 references · 4 stdlib scripts</text>
+    <text x="98" y="86" fill="#9EA1AA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18">Open-source safe · CI byte-budget enforced</text>
   </g>
 
-  <path d="M 384 198 L 420 198" stroke="#A8A29E" stroke-width="2" stroke-dasharray="4 4"/>
-  <polygon points="420,192 430,198 420,204" fill="#A8A29E"/>
-
-  <!-- Layer 2 -->
-  <g transform="translate(432, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#FFFBEB"/>
-    <text x="68" y="37" text-anchor="middle" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 02</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="700">Project Profile</text>
-    <text x="20" y="100" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">.agent/zengbh-profile.md</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• Repo branches, CI/CD &amp; databases</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• Private per repo (worktree-aware)</text>
+  <!-- Orthogonal connector from Layer 02 inbox to Dual-Exit Loop -->
+  <g stroke="#111214" stroke-width="2" fill="none">
+    <line x1="748" y1="229" x2="786" y2="229"/>
+    <polyline points="778,222 788,229 778,236" fill="none"/>
   </g>
 
-  <path d="M 768 198 L 804 198" stroke="#A8A29E" stroke-width="2" stroke-dasharray="4 4"/>
-  <polygon points="804,192 814,198 804,204" fill="#A8A29E"/>
+  <!-- Right: Dual-Exit Learning Loop Panel -->
+  <g id="dual-exit" transform="translate(792, 68)">
+    <rect width="360" height="322" rx="4" fill="#F2F2EE" stroke="#111214" stroke-width="1.8"/>
+    <line x1="0" y1="44" x2="360" y2="44" stroke="#111214" stroke-width="1.4"/>
+    <text x="20" y="29" fill="#111214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700">DUAL-EXIT LEARNING</text>
 
-  <!-- Layer 3 -->
-  <g transform="translate(816, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#ECFDF5"/>
-    <text x="68" y="37" text-anchor="middle" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 03</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="700">Portable Skill Kit</text>
-    <text x="20" y="100" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">zengbh-mode (this repo)</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• 100% generic stages &amp; quality bars</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15">• Safe to open-source &amp; reuse</text>
+    <!-- Inbox node -->
+    <rect x="20" y="62" width="320" height="64" rx="3" fill="#FFFFFF" stroke="#111214" stroke-width="1.4"/>
+    <text x="180" y="90" text-anchor="middle" fill="#111214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600">Mid-task correction</text>
+    <text x="180" y="114" text-anchor="middle" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">.agent/inbox.md → :meta</text>
+
+    <!-- Down arrow -->
+    <line x1="180" y1="126" x2="180" y2="150" stroke="#111214" stroke-width="1.8"/>
+    <polyline points="174,143 180,151 186,143" fill="none" stroke="#111214" stroke-width="1.8"/>
+
+    <!-- Exit 1 (preferred, 0 B tax) -->
+    <rect x="20" y="152" width="320" height="70" rx="3" fill="#111214"/>
+    <text x="36" y="180" fill="#FAFAF8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">EXIT 1 · FIRST</text>
+    <rect x="242" y="161" width="82" height="25" rx="2" fill="#FAFAF8"/>
+    <text x="283" y="179" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700">0 B TAX</text>
+    <text x="36" y="208" fill="#B4B6BD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19">Tests / Lint / ArchUnit</text>
+
+    <!-- Exit 2 (fallback) -->
+    <rect x="20" y="236" width="320" height="66" rx="3" fill="#FFFFFF" stroke="#111214" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="36" y="264" fill="#111214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">EXIT 2 · FALLBACK</text>
+    <text x="324" y="264" text-anchor="end" fill="#666970" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">≤ 8 KB</text>
+    <text x="36" y="290" fill="#3F4147" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19">Trim-then-add glossary</text>
   </g>
 </svg>

@@ -1,6 +1,6 @@
 {
   "name": "zengbh-mode",
-  "description": "Personal manual-only engineering workflow plugin kit with project-profile decoupling.",
+  "description": "Lean, deterministic, manual-only engineering workflow kit with project-private isolation and cross-client support.",
   "owner": {
     "name": "zeng-bohan"
   },
@@ -8,7 +8,7 @@
     {
       "name": "zengbh-mode",
       "source": "./",
-      "description": "Structured, manual-only engineering workflow kit with project-profile decoupling."
+      "description": "10 manual-only stage skills (including optional data) backed by 4 zero-dependency Python gate scripts and dual-exit learning."
     }
   ]
 }

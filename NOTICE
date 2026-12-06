@@ -1,14 +1,17 @@
 Third-Party Notices
 ===================
 
-This repository incorporates and adapts skills originally authored by Matt Pocock
-in https://github.com/mattpocock/skills, licensed under the MIT License:
+This repository adapts and distills concepts originally authored by Matt Pocock
+in https://github.com/mattpocock/skills, licensed under the MIT License.
 
-- skills/tdd
-- skills/debug (adapted from diagnosing-bugs)
-- skills/grill (adapted from grill-me)
-- skills/design (adapted from codebase-design)
-- skills/agent-docs (adapted from writing-for-agents)
+In v2.0.0, those adapted materials were trimmed, translated to Chinese, and
+reorganized to minimize context overhead:
+
+- skills/debug/SKILL.md (distilled from diagnosing-bugs)
+- references/alignment-protocol.md (incorporates decision-tree frontier questioning from grill-me)
+- references/deep-module.md (distilled from codebase-design and DEEPENING)
+- references/tdd-loop.md (distilled from tdd)
+- docs/authoring-guide.md (distilled from writing-for-agents)
 
 Copyright (c) 2026 Matt Pocock
 The full MIT License text is included in LICENSES/mattpocock-skills.txt.

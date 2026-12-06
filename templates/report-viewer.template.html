@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><!-- FILL: 标题 --></title>
+<!-- 零依赖离线评审骨架(<=2KB)：按需生成，勿贴外部框架 -->
+<style>
+:root{--bg:#f8fafc;--fg:#0f172a;--mut:#475569;--bd:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;padding:20px;font:14px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:960px;margin:0 auto;display:grid;gap:12px}
+section,header{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:12px 16px}
+h1{margin:0 0 4px;font-size:20px}h2{margin:0 0 8px;font-size:15px}
+.meta{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}.b{padding:1px 6px;border-radius:4px;color:#fff;font-size:11px;font-weight:600}
+.hi{background:#dc2626}.md{background:#d97706}.lo{background:#16a34a}
+details{border-top:1px dashed var(--bd);padding-top:8px;margin-top:8px}summary{cursor:pointer;font-weight:600}
+.diag{overflow-x:auto;padding:8px;background:var(--bg);border:1px solid var(--bd);border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><!-- FILL: 标题 --></h1>
+<div class="meta"><!-- FILL: 状态 | 日期 | 分支 | 风险 --></div>
+</header>
+<section>
+<h2>核心结论与风险</h2>
+<!-- FILL: 结论 + <span class="b hi">高</span>/<span class="b md">中</span>/<span class="b lo">低</span> -->
+</section>
+<section>
+<h2>状态流转 / 调用图</h2>
+<div class="diag"><!-- FILL: 强制内联 <svg viewBox="0 0 800 220">（零依赖离线无 JS，禁止裸塞 Mermaid 源码） --></div>
+</section>
+<section>
+<h2>改动与对比明细</h2>
+<!-- FILL: <table>...</table> -->
+<details><summary>展开 SQL / 配置 / 边界</summary><!-- FILL: 细节 --></details>
+</section>
+</main>
+</body>
+</html>

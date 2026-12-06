@@ -1,47 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">三层严格解耦架构</title>
-  <desc id="arch-desc">全局规则、项目档案与可移植技能套件三层分离，互不污染。</desc>
-  <rect width="1200" height="330" rx="20" fill="#FAF7F2" stroke="#E2D9C8" stroke-width="2"/>
-
-  <text x="48" y="50" fill="#1C1917" font-family="Georgia, 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif" font-size="25" font-weight="700">三层严格解耦架构</text>
-  <text x="48" y="76" fill="#57534E" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15.5">个人红线、仓库私有环境与开源通用工作流彻底分离，安全复用不串味</text>
-
-  <!-- Layer 1 -->
-  <g transform="translate(48, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#FFF7ED"/>
-    <text x="68" y="37" text-anchor="middle" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 01</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700">全局规则</text>
-    <text x="20" y="100" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">CLAUDE.md / GEMINI.md</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 角色定位与沟通风格</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 跨项目通用安全红线</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="426" viewBox="0 0 1200 426" role="img" aria-labelledby="title desc">
+  <title id="title">三层解耦架构与双出口纠偏飞轮</title>
+  <desc id="desc">全局沟通层、项目私有层（info/exclude 隔离）与通用技能门禁层严格解耦；中途纠偏暂存 inbox.md，由 meta 优先转单测/Lint（0 字节税），其次先减后加写 glossary.md。</desc>
+  <rect x="1" y="1" width="1198" height="424" rx="8" fill="#FAFAF8" stroke="#111214" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="42" rx="6" fill="#F2F2EE"/>
+  <rect x="2" y="34" width="1196" height="10" fill="#F2F2EE"/>
+  <line x1="2" y1="44" x2="1198" y2="44" stroke="#111214" stroke-width="1.5"/>
+  <!-- Corner registration crosshair -->
+  <g stroke="#111214" stroke-width="1.5">
+    <line x1="20" y1="23" x2="32" y2="23"/>
+    <line x1="26" y1="17" x2="26" y2="29"/>
+  </g>
+  <text x="44" y="29" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600" letter-spacing="0.4">SHEET 02 // ARCHITECTURE &amp; DUAL-EXIT LOOP</text>
+  <text x="1156" y="29" text-anchor="end" fill="#666970" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="500">ZERO REPO POLLUTION</text>
+  <!-- Left: 3 Decoupled Layers -->
+  <g transform="translate(48, 68)">
+    <rect width="700" height="98" rx="4" fill="#FFFFFF" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#F2F2EE"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#111214" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">01</text>
+    <text x="98" y="34" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700">全局沟通层</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#F2F2EE" stroke="#D4D4CE" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">≤ 1.6 KB</text>
+    <text x="98" y="61" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">CLAUDE.md · GEMINI.md · AGENTS.md</text>
+    <text x="98" y="86" fill="#666970" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18">只管说话与排版，禁入研发流程与脚本</text>
+  </g>
+  <g transform="translate(48, 180)">
+    <rect width="700" height="98" rx="4" fill="#FFFFFF" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#F2F2EE"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#111214" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">02</text>
+    <text x="98" y="34" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700">项目私有层</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#F2F2EE" stroke="#D4D4CE" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#111214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">info/exclude</text>
+    <text x="98" y="61" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">.agent/{profile, glossary, inbox}.md</text>
+    <text x="98" y="86" fill="#666970" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18">兼容所有 worktree · 不改 .gitignore · 共识库 ≤ 8 KB</text>
+  </g>
+  <g transform="translate(48, 292)">
+    <rect width="700" height="98" rx="4" fill="#111214" stroke="#111214" stroke-width="1.8"/>
+    <rect x="1" y="1" width="76" height="96" rx="3" fill="#22242A"/>
+    <line x1="77" y1="0" x2="77" y2="98" stroke="#2F323A" stroke-width="1.5"/>
+    <text x="39" y="60" text-anchor="middle" fill="#FAFAF8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700">03</text>
+    <text x="98" y="34" fill="#FAFAF8" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700">通用技能与门禁层</text>
+    <rect x="540" y="12" width="142" height="28" rx="3" fill="#22242A" stroke="#5A5E68" stroke-width="1.2"/>
+    <text x="611" y="31" text-anchor="middle" fill="#FAFAF8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">27.6 KiB</text>
+    <text x="98" y="61" fill="#B4B6BD" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">10 skills · 4 references · 4 stdlib scripts</text>
+    <text x="98" y="86" fill="#9EA1AA" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18">零私有硬编码 · lint_kit 强制卡控字节预算</text>
   </g>
 
-  <path d="M 384 198 L 420 198" stroke="#A8A29E" stroke-width="2" stroke-dasharray="4 4"/>
-  <polygon points="420,192 430,198 420,204" fill="#A8A29E"/>
-
-  <!-- Layer 2 -->
-  <g transform="translate(432, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#FFFBEB"/>
-    <text x="68" y="37" text-anchor="middle" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 02</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700">项目档案</text>
-    <text x="20" y="100" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">.agent/zengbh-profile.md</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 分支约定、CI/CD 与数据库信息</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 仅存于各业务仓（兼容 worktree）</text>
+  <!-- Orthogonal connector from Layer 02 inbox to Dual-Exit Loop -->
+  <g stroke="#111214" stroke-width="2" fill="none">
+    <line x1="748" y1="229" x2="786" y2="229"/>
+    <polyline points="778,222 788,229 778,236" fill="none"/>
   </g>
 
-  <path d="M 768 198 L 804 198" stroke="#A8A29E" stroke-width="2" stroke-dasharray="4 4"/>
-  <polygon points="804,192 814,198 804,204" fill="#A8A29E"/>
+  <!-- Right: Dual-Exit Learning Loop Panel -->
+  <g id="dual-exit" transform="translate(792, 68)">
+    <rect width="360" height="322" rx="4" fill="#F2F2EE" stroke="#111214" stroke-width="1.8"/>
+    <line x1="0" y1="44" x2="360" y2="44" stroke="#111214" stroke-width="1.4"/>
+    <text x="20" y="29" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="700">双出口纠偏飞轮</text>
 
-  <!-- Layer 3 -->
-  <g transform="translate(816, 106)">
-    <rect x="0" y="0" width="336" height="184" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
-    <rect x="20" y="20" width="96" height="24" rx="6" fill="#ECFDF5"/>
-    <text x="68" y="37" text-anchor="middle" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">LAYER 03</text>
-    <text x="20" y="74" fill="#1C1917" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700">可移植技能套件</text>
-    <text x="20" y="100" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">zengbh-mode（本仓库）</text>
-    <text x="20" y="132" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 100% 通用研发阶段与质量标准</text>
-    <text x="20" y="158" fill="#44403C" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15">• 零隐私泄漏，可直接开源复用</text>
+    <!-- Inbox node -->
+    <rect x="20" y="62" width="320" height="64" rx="3" fill="#FFFFFF" stroke="#111214" stroke-width="1.4"/>
+    <text x="180" y="90" text-anchor="middle" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="600">中途纠偏静默暂存</text>
+    <text x="180" y="114" text-anchor="middle" fill="#3F4147" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">.agent/inbox.md → :meta</text>
+
+    <!-- Down arrow -->
+    <line x1="180" y1="126" x2="180" y2="150" stroke="#111214" stroke-width="1.8"/>
+    <polyline points="174,143 180,151 186,143" fill="none" stroke="#111214" stroke-width="1.8"/>
+
+    <!-- Exit 1 (preferred, 0 B tax) -->
+    <rect x="20" y="152" width="320" height="70" rx="3" fill="#111214"/>
+    <text x="36" y="180" fill="#FAFAF8" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">出口 1 · 优先</text>
+    <rect x="242" y="161" width="82" height="25" rx="2" fill="#FAFAF8"/>
+    <text x="283" y="179" text-anchor="middle" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="700">0 B 税</text>
+    <text x="36" y="208" fill="#B4B6BD" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19">单测 / Lint / ArchUnit 门禁</text>
+
+    <!-- Exit 2 (fallback) -->
+    <rect x="20" y="236" width="320" height="66" rx="3" fill="#FFFFFF" stroke="#111214" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <text x="36" y="264" fill="#111214" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">出口 2 · 兜底</text>
+    <text x="324" y="264" text-anchor="end" fill="#666970" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="600">≤ 8 KB</text>
+    <text x="36" y="290" fill="#3F4147" font-family="'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19">先减后加写 glossary.md</text>
   </g>
 </svg>
