@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zengbh-mode v3 唯一确定性门禁脚本（spec / diff / parity），零依赖 Python 3.10+。"""
+"""zengbh-mode v3 唯一确定性门禁脚本（spec / diff / parity / context），零依赖 Python 3.10+。"""
 
 from __future__ import annotations
 
@@ -22,6 +22,19 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 SPEC_WARN_BYTES = 15 * 1024
+GLOSSARY_MAX_BYTES = 8 * 1024
+CONTEXT_SUMMARY_MIN_BYTES = 8 * 1024
+CONTEXT_WARN_BYTES = 12 * 1024
+CONTEXT_SUMMARY_HEAD_LINES = 40
+CONTEXT_SUMMARY_RE = re.compile(r"^#{2,3}\s+.*(?:速览|Current\s+picture|导航|目录|TL;DR)", re.IGNORECASE)
+CONFLICT_RE = re.compile(r"\bCONFLICT\s*[:：]")
+BRACE_MD_RE = re.compile(r"\{([^{}\n]+)\}\.md\b", re.IGNORECASE)
+LOCAL_CONTEXT_DIR_RE = re.compile(r"(?<![A-Za-z0-9_:\\/.-])(?:\.[\\/])?\.agent[\\/]context[\\/]")
+EXPLICIT_CONTEXT_REF_RE = re.compile(
+    r"(?<![A-Za-z0-9_:\\/.-])(?:\.[\\/])?\.agent[\\/]context[\\/]([A-Za-z0-9_./\\-]*(?:\{[^{}\n]+\}|[A-Za-z0-9_.-]+)\.md)\b"
+)
+MD_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]+\.md)\b")
+NON_CONTEXT_ROOT_MDS = frozenset({"agents.md", "claude.md", "gemini.md", "readme.md", "glossary.md"})
 
 STATUS_MAP = {
     "方案": "方案",
@@ -835,6 +848,21 @@ def detect_lint_suppression(line: str, is_sql_mapper: bool) -> tuple[bool, str] 
     return None
 
 
+def _detect_secret_in_line(line: str) -> str | None:
+    """检测单行疑似明文凭据；命中返回脱敏后的规则说明，不回显原文。"""
+    sm = HARDCODED_SECRET_RE.search(line)
+    if sm:
+        val_low = sm.group(1).lower()
+        if not any(h in val_low for h in SECRET_SAFE_HINTS) and not val_low.startswith(("${", "$")):
+            return "疑似硬编码密钥/密码"
+    hm = HIGH_CONF_SECRET_RE.search(line)
+    if hm:
+        tok_low = hm.group(0).lower()
+        if not any(h in tok_low for h in TOKEN_SAFE_HINTS):
+            return "命中高置信私钥/Token 前缀"
+    return None
+
+
 def scan_added_hazards(
     rel_path: str,
     added_lines: list[tuple[int, str]],
@@ -850,19 +878,9 @@ def scan_added_hazards(
     for ln_no, line in added_lines:
         if DEBUG_TAG_RE.search(line):
             findings.append({"rule": "DEBUG_TAG", "path": rel_path, "line": ln_no, "detail": "残留 [DEBUG-*] 调试日志"})
-        secret_hit = False
-        sm = HARDCODED_SECRET_RE.search(line)
-        if sm:
-            val_low = sm.group(1).lower()
-            if not any(h in val_low for h in SECRET_SAFE_HINTS) and not val_low.startswith(("${", "$")):
-                findings.append({"rule": "HARDCODED_SECRET", "path": rel_path, "line": ln_no, "detail": "疑似硬编码密钥/密码"})
-                secret_hit = True
-        if not secret_hit:
-            hm = HIGH_CONF_SECRET_RE.search(line)
-            if hm:
-                tok_low = hm.group(0).lower()
-                if not any(h in tok_low for h in TOKEN_SAFE_HINTS):
-                    findings.append({"rule": "HARDCODED_SECRET", "path": rel_path, "line": ln_no, "detail": "命中高置信私钥/Token 前缀"})
+        secret_detail = _detect_secret_in_line(line)
+        if secret_detail:
+            findings.append({"rule": "HARDCODED_SECRET", "path": rel_path, "line": ln_no, "detail": secret_detail})
         if not test_file:
             sup = detect_lint_suppression(line, is_sql_mapper)
             if sup is not None:
@@ -1290,8 +1308,272 @@ def cmd_parity(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _expand_brace_md(raw_target: str) -> list[str]:
+    norm = raw_target.replace("\\", "/").strip().lstrip("./")
+    m = re.match(r"^(.*)\{([^{}\n]+)\}\.md$", norm, re.IGNORECASE)
+    if not m:
+        return [norm] if norm else []
+    prefix, inner = m.group(1), m.group(2)
+    out: list[str] = []
+    for part in inner.split(","):
+        name = part.strip()
+        if name:
+            out.append(f"{prefix}{name}.md" if not name.lower().endswith(".md") else f"{prefix}{name}")
+    return out
+
+
+def _is_bak_file(name: str) -> bool:
+    low = name.lower()
+    return low.endswith(".bak") or ".bak." in low or ".bak-" in low
+
+
+def _parse_agents_context_refs(agents_text: str) -> tuple[list[tuple[int, str]], set[str]]:
+    """解析 AGENTS.md 中的本仓 .agent/context/ 指针 (行号, 相对路径或文件名) 与全文提及的 .md 文件名集合。"""
+    local_refs: list[tuple[int, str]] = []
+    seen_refs: set[str] = set()
+    mentioned_names: set[str] = set()
+    fence: tuple[str, int] | None = None
+    ctx_list_min_indent: int | None = None
+
+    for ln_no, raw in enumerate(agents_text.splitlines(), start=1):
+        is_fl, fence = update_fence_state(raw, fence)
+        if is_fl or fence is not None:
+            continue
+        stripped = raw.strip()
+        if not stripped or HEADING_RE.match(stripped):
+            ctx_list_min_indent = None
+            if not stripped:
+                continue
+
+        for bm in BRACE_MD_RE.finditer(raw):
+            for part in bm.group(1).split(","):
+                item = part.strip()
+                if item:
+                    mentioned_names.add(item if item.lower().endswith(".md") else f"{item}.md")
+        for mm in MD_TOKEN_RE.finditer(raw):
+            mentioned_names.add(mm.group(1))
+
+        for em in EXPLICIT_CONTEXT_REF_RE.finditer(raw):
+            for exp in _expand_brace_md(em.group(1)):
+                mentioned_names.add(exp)
+                mentioned_names.add(Path(exp).name)
+                if exp not in seen_refs:
+                    seen_refs.add(exp)
+                    local_refs.append((ln_no, exp))
+
+        expanded = raw.expandtabs(4)
+        indent = len(expanded) - len(expanded.lstrip(" "))
+        has_local_ctx = bool(LOCAL_CONTEXT_DIR_RE.search(raw))
+        is_list_item = bool(LIST_ITEM_RE.match(stripped))
+
+        in_ctx_scope = has_local_ctx
+        if has_local_ctx:
+            ctx_list_min_indent = indent + 1 if is_list_item else 0
+        elif ctx_list_min_indent is not None:
+            if is_list_item and indent >= ctx_list_min_indent:
+                in_ctx_scope = True
+            else:
+                ctx_list_min_indent = None
+
+        if in_ctx_scope:
+            for bt in BACKTICK_RE.findall(raw):
+                tok = bt.strip()
+                if "/" in tok or "\\" in tok or ":" in tok or not tok.lower().endswith(".md"):
+                    continue
+                for exp in _expand_brace_md(tok):
+                    if exp.lower() in NON_CONTEXT_ROOT_MDS:
+                        continue
+                    mentioned_names.add(exp)
+                    if exp not in seen_refs:
+                        seen_refs.add(exp)
+                        local_refs.append((ln_no, exp))
+
+    return local_refs, mentioned_names
+
+
+def validate_context(
+    workspace_root: Path,
+    *,
+    max_glossary_bytes: int = GLOSSARY_MAX_BYTES,
+    max_context_bytes: int = CONTEXT_WARN_BYTES,
+    summary_min_bytes: int = CONTEXT_SUMMARY_MIN_BYTES,
+) -> dict[str, Any]:
+    """校验项目知识层（AGENTS.md / .agent/glossary.md / .agent/context/）体积、引用对齐、凭据、CONFLICT 与 .bak。"""
+    errors: list[str] = []
+    warnings: list[str] = []
+    infos: list[str] = []
+    dead_pointers: list[dict[str, Any]] = []
+    orphan_files: list[str] = []
+    secrets: list[dict[str, Any]] = []
+    conflicts: list[dict[str, Any]] = []
+    bak_files: list[str] = []
+    oversized_context: list[dict[str, Any]] = []
+    missing_summary: list[dict[str, Any]] = []
+
+    agents_path = workspace_root / "AGENTS.md"
+    agent_dir = workspace_root / ".agent"
+    glossary_path = agent_dir / "glossary.md"
+    context_dir = agent_dir / "context"
+
+    if not agents_path.is_file() and not agent_dir.is_dir():
+        infos.append("未检测到 AGENTS.md 或 .agent/ 目录，无需体检。")
+        return {
+            "workspace": str(workspace_root),
+            "ok": True,
+            "glossary_bytes": None,
+            "context_count": 0,
+            "dead_pointers": dead_pointers,
+            "orphan_files": orphan_files,
+            "secrets": secrets,
+            "conflicts": conflicts,
+            "bak_files": bak_files,
+            "oversized_context": oversized_context,
+            "missing_summary": missing_summary,
+            "errors": errors,
+            "warnings": warnings,
+            "infos": infos,
+        }
+
+    glossary_bytes: int | None = None
+    if glossary_path.is_file():
+        glossary_bytes = glossary_path.stat().st_size
+        if glossary_bytes > max_glossary_bytes:
+            errors.append(
+                f"`.agent/glossary.md` 体积 {glossary_bytes} B > {max_glossary_bytes} B 上限，请先删旧再增新。"
+            )
+
+    context_files: list[Path] = []
+    if context_dir.is_dir():
+        context_files = sorted(
+            p for p in context_dir.rglob("*.md") if p.is_file() and not _is_bak_file(p.name)
+        )
+
+    context_rels = [p.relative_to(context_dir).as_posix() for p in context_files]
+    context_rel_set = set(context_rels)
+    context_name_set = {Path(r).name for r in context_rels}
+
+    # 1) AGENTS.md 与 .agent/context/ 双向引用对齐
+    if agents_path.is_file():
+        agents_text = agents_path.read_text(encoding="utf-8", errors="replace")
+        local_refs, mentioned_names = _parse_agents_context_refs(agents_text)
+        for ln_no, ref in local_refs:
+            exists = (ref in context_rel_set) if "/" in ref else (ref in context_name_set)
+            if not exists:
+                dead_pointers.append({"line": ln_no, "target": ref})
+                errors.append(f"`AGENTS.md:L{ln_no}` 引用了不存在的上下文文件：`.agent/context/{ref}`")
+        for rel in context_rels:
+            if rel not in mentioned_names and Path(rel).name not in mentioned_names:
+                orphan_files.append(rel)
+                warnings.append(f"孤儿上下文文件（未在 `AGENTS.md` 索引）：`.agent/context/{rel}`")
+    elif context_files:
+        warnings.append(f"存在 {len(context_files)} 份 `.agent/context/*.md`，但缺少 `AGENTS.md` 入口索引。")
+
+    # 2) 单文件体积与顶部速览检查
+    for p in context_files:
+        rel = p.relative_to(context_dir).as_posix()
+        size = p.stat().st_size
+        text = p.read_text(encoding="utf-8", errors="replace")
+        head_lines = text.splitlines()[:CONTEXT_SUMMARY_HEAD_LINES]
+        has_summary = any(CONTEXT_SUMMARY_RE.match(ln.strip()) for ln in head_lines)
+        if size > max_context_bytes:
+            oversized_context.append({"path": f".agent/context/{rel}", "bytes": size, "has_summary": has_summary})
+            tip = "已有顶部速览，可按需拆分" if has_summary else "建议补充顶部速览（## 速览）或拆分"
+            warnings.append(f"`.agent/context/{rel}` 体积 {size} B > {max_context_bytes} B（{tip}）。")
+        elif size > summary_min_bytes and not has_summary:
+            missing_summary.append({"path": f".agent/context/{rel}", "bytes": size})
+            warnings.append(
+                f"`.agent/context/{rel}` 体积 {size} B > {summary_min_bytes} B 且前 {CONTEXT_SUMMARY_HEAD_LINES} 行缺少 `## 速览` / `## Current picture`。"
+            )
+
+    # 3) 明文凭据与未决 CONFLICT: 扫描
+    scan_targets: list[Path] = []
+    if agents_path.is_file():
+        scan_targets.append(agents_path)
+    if glossary_path.is_file():
+        scan_targets.append(glossary_path)
+    scan_targets.extend(context_files)
+
+    for target in scan_targets:
+        rel_ws = target.relative_to(workspace_root).as_posix()
+        lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+        fence: tuple[str, int] | None = None
+        for ln_no, raw in enumerate(lines, start=1):
+            secret_detail = _detect_secret_in_line(raw)
+            if secret_detail:
+                secrets.append({"path": rel_ws, "line": ln_no, "detail": secret_detail})
+                errors.append(f"`{rel_ws}:L{ln_no}` {secret_detail}（请脱敏为 `***` 或移入私有凭据表）")
+            is_fl, fence = update_fence_state(raw, fence)
+            if is_fl or fence is not None:
+                continue
+            cleaned = strip_inline_code(raw)
+            if CONFLICT_RE.search(cleaned):
+                snippet = "<已脱敏>" if secret_detail else cleaned.strip()[:60]
+                conflicts.append({"path": rel_ws, "line": ln_no, "snippet": snippet})
+                warnings.append(f"未决冲突 `{rel_ws}:L{ln_no}`：{snippet}")
+
+    # 4) .agent/ 残留 .bak 文件
+    if agent_dir.is_dir():
+        for p in sorted(agent_dir.rglob("*")):
+            if p.is_file() and _is_bak_file(p.name):
+                rel_ws = p.relative_to(workspace_root).as_posix()
+                bak_files.append(rel_ws)
+                warnings.append(f"残留备份文件：`{rel_ws}`（建议清理）")
+
+    return {
+        "workspace": str(workspace_root),
+        "ok": not errors,
+        "glossary_bytes": glossary_bytes,
+        "context_count": len(context_files),
+        "dead_pointers": dead_pointers,
+        "orphan_files": orphan_files,
+        "secrets": secrets,
+        "conflicts": conflicts,
+        "bak_files": bak_files,
+        "oversized_context": oversized_context,
+        "missing_summary": missing_summary,
+        "errors": errors,
+        "warnings": warnings,
+        "infos": infos,
+    }
+
+
+def cmd_context(args: argparse.Namespace) -> int:
+    ws = Path(args.workspace).resolve()
+    if not ws.is_dir():
+        sys.stderr.write(f"错误：工作目录不存在：{ws}\n")
+        return 2
+    if not (ws / ".agent").is_dir() and not (ws / "AGENTS.md").is_file():
+        code, top, _ = run_git(ws, ["rev-parse", "--show-toplevel"])
+        if code == 0 and top:
+            ws = Path(top).resolve()
+
+    if args.max_glossary_kb <= 0 or args.max_context_kb <= 0:
+        sys.stderr.write("错误：体积阈值必须为正数。\n")
+        return 2
+
+    res = validate_context(
+        ws,
+        max_glossary_bytes=int(args.max_glossary_kb * 1024),
+        max_context_bytes=int(args.max_context_kb * 1024),
+    )
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        status_s = "✅ 体检通过" if res["ok"] else f"❌ 体检失败（{len(res['errors'])} 项）"
+        print(f"## 项目知识层体检 (context)：{status_s}")
+        g_s = f"{res['glossary_bytes']} B" if res["glossary_bytes"] is not None else "无"
+        print(f"- 工作区：`{res['workspace']}`｜`glossary.md`：{g_s}｜`.agent/context/`：{res['context_count']} 份")
+        for err in res["errors"]:
+            print(f"- ❌ {err}")
+        for warn in res["warnings"]:
+            print(f"- ⚠️ {warn}")
+        for info in res["infos"]:
+            print(f"- ℹ️ {info}")
+    return 0 if res["ok"] else 1
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="zengbh-mode v3 确定性门禁（spec / diff / parity）")
+    parser = argparse.ArgumentParser(description="zengbh-mode v3 确定性门禁（spec / diff / parity / context）")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_spec = sub.add_parser("spec", help="校验定稿/上线清单结构、未决词与提测/上线证据门禁")
@@ -1316,6 +1598,13 @@ def main() -> int:
     p_par.add_argument("--test", default=None, help="可选：测试分支（与 target 相同时自动去重）")
     p_par.add_argument("--json", action="store_true", help="输出 JSON 格式")
     p_par.set_defaults(func=cmd_parity)
+
+    p_ctx = sub.add_parser("context", help="体检 AGENTS.md、.agent/glossary.md 与 .agent/context/ 体积、引用、凭据与冲突")
+    p_ctx.add_argument("--workspace", default=".", help="目标仓库或目录路径")
+    p_ctx.add_argument("--max-glossary-kb", type=float, default=8.0, help="glossary.md 硬上限（KB，默认 8）")
+    p_ctx.add_argument("--max-context-kb", type=float, default=12.0, help="context/*.md 单文件告警阈值（KB，默认 12）")
+    p_ctx.add_argument("--json", action="store_true", help="输出 JSON 格式")
+    p_ctx.set_defaults(func=cmd_context)
 
     args = parser.parse_args()
     return args.func(args)

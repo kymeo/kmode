@@ -410,6 +410,72 @@ class TestGateParity(unittest.TestCase):
             self.assertEqual([x["author"] for x in d2["target_others"]], ["Alice"])
 
 
+class TestGateContext(unittest.TestCase):
+    def test_context_passes_with_brace_refs_and_external_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ctx = root / ".agent" / "context"
+            ctx.mkdir(parents=True)
+            (root / ".agent" / "glossary.md").write_text("# 共识\n- 正常条目\n", encoding="utf-8")
+            (ctx / "dev-conventions.md").write_text("# 约定\n", encoding="utf-8")
+            (ctx / "java-coding-standards.md").write_text("# Java\n", encoding="utf-8")
+            (ctx / "env.md").write_text("# 环境\n\n## 速览\n- 摘要\n" + ("a" * 9000), encoding="utf-8")
+            (root / "AGENTS.md").write_text(
+                "# Demo\n"
+                "1. 按需读 `.agent/context/`：主份在 `E:\\other\\.agent\\context\\{java-coding-standards,dev-conventions}.md`，"
+                "本仓另有 `env.md`；凭据值在 `E:\\private\\credentials.md`。\n"
+                "2. 示例行内代码 `CONFLICT:` 不应误报。\n",
+                encoding="utf-8",
+            )
+            p = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "context", "--workspace", str(root), "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            data = json.loads(p.stdout)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["dead_pointers"], [])
+            self.assertEqual(data["orphan_files"], [])
+            self.assertEqual(data["conflicts"], [])
+            self.assertEqual(data["missing_summary"], [])
+
+    def test_context_catches_dead_pointer_oversize_glossary_secret_orphan_conflict_and_bak(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ctx = root / ".agent" / "context"
+            ctx.mkdir(parents=True)
+            (root / ".agent" / "glossary.md").write_text("x" * (9 * 1024), encoding="utf-8")
+            (ctx / "live.md").write_text(
+                "# Live\nCONFLICT: 会议纪要说 A；原型说 B\n"
+                "```yaml\nCONFLICT: 围栏内忽略\n```\n"
+                "password = \"RealSecretValue12345\"\n" + ("b" * 9000),
+                encoding="utf-8",
+            )
+            (ctx / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
+            (root / ".agent" / "old.md.bak").write_text("backup\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text(
+                "按需读 `.agent/context/`：`live.md` 与 `missing.md`。\n"
+                "另见 .agent/context/ghost.md。\n",
+                encoding="utf-8",
+            )
+            res = gate.validate_context(root)
+            self.assertFalse(res["ok"])
+            self.assertEqual({d["target"] for d in res["dead_pointers"]}, {"missing.md", "ghost.md"})
+            self.assertEqual(res["orphan_files"], ["orphan.md"])
+            self.assertEqual(len(res["secrets"]), 1)
+            self.assertNotIn("RealSecretValue12345", "\n".join(res["errors"]))
+            self.assertEqual(len(res["conflicts"]), 1)
+            self.assertEqual(res["bak_files"], [".agent/old.md.bak"])
+            self.assertEqual(len(res["missing_summary"]), 1)
+            self.assertTrue(any("glossary.md" in e for e in res["errors"]))
+
+    def test_context_missing_agent_dir_is_ok(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            res = gate.validate_context(Path(td))
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["context_count"], 0)
+
+
 class TestKitSelfCheck(unittest.TestCase):
     def test_budgets_and_local_links(self) -> None:
         self.assertLessEqual((KIT_ROOT / "SKILL.md").stat().st_size, 4608)
