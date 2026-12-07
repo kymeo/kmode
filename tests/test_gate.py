@@ -129,16 +129,104 @@ class TestGateSpec(unittest.TestCase):
             self.assertIn("T02", errs)
             self.assertIn("审查结论", errs)
 
-            # 3) 补齐通过记录与审查结论 → 通过
+            # 3) 裸 PASS 缺少证据锚点 → 拒绝
             log.write_text("- T01 通过：余额扣减正确\n- T02 PASS：返回 needRecharge\n- 审查结论：Gemini 与主控一致通过\n", encoding="utf-8")
+            p_no_anchor = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p_no_anchor.returncode, 1)
+            self.assertIn("缺少证据锚点", "\n".join(json.loads(p_no_anchor.stdout)["errors"]))
+
+            # 4) 补齐证据锚点与审查结论 → 通过
+            log.write_text(
+                "- T01 通过 | cmd=`mvn test -Dtest=PayServiceTest` 余额扣减正确\n"
+                "- T02 PASS | http=200 traceId=tr-01 返回 needRecharge\n"
+                "- 审查结论：Gemini 与主控一致通过\n",
+                encoding="utf-8",
+            )
             p3 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(p3.returncode, 0, p3.stdout + p3.stderr)
 
-            # 4) 提测状态但测试清单无 Txx 编号 → 必须退出 1
+            # 5) 提测状态但测试清单无 Txx 编号 → 必须退出 1
             spec.write_text(base_body.replace("- T01 扣币成功\n- T02 余额不足", "- 无编号测例"), encoding="utf-8")
             p4 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(p4.returncode, 1)
             self.assertTrue(any("Txx" in e for e in json.loads(p4.stdout)["errors"]))
+
+    def test_evidence_last_state_retest_invalidation_and_commit_staleness(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / "src").mkdir()
+            (repo / "src" / "PayService.java").write_text("class PayService {}\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "add pay")
+            sha1 = subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+            (repo / ".agent" / "specs").mkdir(parents=True)
+            spec = repo / ".agent" / "specs" / "pay.md"
+            log = repo / ".agent" / "specs" / "pay.log.md"
+            spec.write_text(
+                "状态：提测 2026-12-07\n"
+                "## 1. 目标\n扣币。\n"
+                "## 2. 业务规则与边界\n- 正常。\n"
+                "## 3. 改动清单\n- [低] `src/PayService.java`：扣币。\n"
+                "## 4. 测试清单\n- T01 扣币\n- T02 退款\n"
+                "## 5. 发版顺序\n1. 发布。\n",
+                encoding="utf-8",
+            )
+
+            # 先 PASS 后 FAIL → 末态生效必须失败
+            log.write_text(
+                f"- T01 PASS | commit={sha1} | cmd=`test1`\n"
+                f"- T02 PASS | commit={sha1} | cmd=`test2`\n"
+                "- T01 FAIL：复测超时\n",
+                encoding="utf-8",
+            )
+            r1 = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertFalse(r1["ok"])
+            self.assertTrue(any("末次记录为失败" in e and "T01" in e for e in r1["errors"]))
+
+            # 变更行触发 重测: T02 → 作废旧 PASS
+            log.write_text(
+                f"- T01 PASS | commit={sha1} | cmd=`test1`\n"
+                f"- T02 PASS | commit={sha1} | cmd=`test2`\n"
+                "变更 2026-12-07: 调整退款门槛 | 重测: T02 | 范围变更: `src/RefundService.java`\n",
+                encoding="utf-8",
+            )
+            r2 = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertFalse(r2["ok"])
+            self.assertTrue(any("作废" in e and "T02" in e for e in r2["errors"]))
+            # 同行 范围变更: 须被 parse_spec_changes 识别
+            entries = gate.parse_spec_changes(spec)
+            self.assertTrue(any("src/RefundService.java" in e["tokens"] for e in entries))
+
+            # 重测 T02 通过后，在同 commit 上通过
+            log.write_text(
+                log.read_text(encoding="utf-8") + f"- T02 PASS | commit={sha1} | http=200\n",
+                encoding="utf-8",
+            )
+            r3 = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertTrue(r3["ok"], r3["errors"])
+
+            # 仅改文档不触发源码过期
+            (repo / "README.md").write_text("updated doc\n", encoding="utf-8")
+            r_doc = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertTrue(r_doc["ok"], r_doc["errors"])
+
+            # 改业务源码未重测 → 过期报错；显式豁免后放行
+            (repo / "src" / "PayService.java").write_text("class PayService { int x = 1; }\n", encoding="utf-8")
+            r4 = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertFalse(r4["ok"])
+            self.assertTrue(any("源码已变更" in e for e in r4["errors"]))
+
+            log.write_text(
+                log.read_text(encoding="utf-8") + "- 豁免重测: T01, T02（仅改无关注释）\n",
+                encoding="utf-8",
+            )
+            r5 = gate.validate_spec(spec.read_text(encoding="utf-8").splitlines(), spec, workspace=repo)
+            self.assertTrue(r5["ok"], r5["errors"])
+            self.assertTrue(any("豁免" in i for i in r5["infos"]))
 
 
 class TestGateDiff(unittest.TestCase):
@@ -408,6 +496,42 @@ class TestGateParity(unittest.TestCase):
             d2 = json.loads(p2.stdout)
             self.assertEqual(len(d2["target_mine"]), 2)
             self.assertEqual([x["author"] for x in d2["target_others"]], ["Alice"])
+
+
+class TestGateDiffQuick(unittest.TestCase):
+    def test_quick_channel_passes_small_low_risk_and_escalates_on_count_or_high_risk(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / "src").mkdir()
+            (repo / "src" / "A.java").write_text("class A { int a = 1; }\n", encoding="utf-8")
+            p_ok = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--quick", "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_ok.returncode, 0, p_ok.stdout + p_ok.stderr)
+            self.assertFalse(json.loads(p_ok.stdout)["quick_escalation"]["escalate"])
+
+            # 超过 3 个非测试源码文件 → 退出 1 提示升级
+            for name in ("B.java", "C.java", "D.java"):
+                (repo / "src" / name).write_text(f"class {name[0]} {{}}\n", encoding="utf-8")
+            p_cnt = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--quick", "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_cnt.returncode, 1)
+            self.assertTrue(json.loads(p_cnt.stdout)["quick_escalation"]["escalate"])
+
+            # 删回 1 个文件但命中高危信号（@Transactional）→ 退出 1 提示升级
+            for name in ("B.java", "C.java", "D.java"):
+                (repo / "src" / name).unlink()
+            (repo / "src" / "A.java").write_text("class A { @Transactional public void go() {} }\n", encoding="utf-8")
+            p_hi = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--quick", "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_hi.returncode, 1)
+            self.assertTrue(json.loads(p_hi.stdout)["quick_escalation"]["escalate"])
 
 
 class TestGateContext(unittest.TestCase):

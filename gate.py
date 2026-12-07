@@ -60,7 +60,17 @@ LIST_ITEM_RE = re.compile(r"^([-*]|\d+\.)\s+")
 TEST_ID_RE = re.compile(r"\b(T\d{2,})\b")
 PASS_RE = re.compile(r"(通过|\bPASS\b)", re.IGNORECASE)
 FAIL_NEG_RE = re.compile(r"(未通过|不通过|失败|\bFAIL\b)", re.IGNORECASE)
-SCOPE_ALLOW_RE = re.compile(r"^\s*(?:[-*]\s+)?(?:范围变更|允许越界)\s*[:：]\s*(.+)$")
+SCOPE_ALLOW_RE = re.compile(r"(?:^\s*(?:[-*]\s+)?|\|\s*)(?:范围变更|允许越界)\s*[:：]\s*([^|\n]+)")
+RETEST_RE = re.compile(r"(?:^\s*(?:[-*]\s+)?|\|\s*)重测\s*[:：]\s*([^|\n]+)")
+WAIVE_RETEST_RE = re.compile(r"(?:^\s*(?:[-*]\s+)?|\|\s*)豁免重测\s*[:：]\s*([^|\n]+)")
+CHANGE_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?变更(?:\s+\d{4}-\d{2}-\d{2})?\s*[:：]")
+EVIDENCE_ANCHOR_RE = re.compile(
+    r"\b(?:cmd|traceId|trace_id|http|sql|commit|log|exit|rows|resp)\s*=\s*\S+",
+    re.IGNORECASE,
+)
+COMMIT_ANCHOR_RE = re.compile(r"\bcommit\s*=\s*([0-9a-fA-F]{6,40})\b", re.IGNORECASE)
+EVIDENCE_EXAMPLE = "- T01 PASS | commit=<short_sha> | cmd=`<命令>`（或 traceId=... / http=200 / sql=... / log=...）"
+QUICK_MAX_SRC_FILES = 3
 
 DOC_OR_DATA_EXTS = {
     ".md", ".mdx", ".txt", ".csv", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico",
@@ -230,7 +240,105 @@ def spec_log_path(spec_path: Path) -> Path:
     return spec_path.with_suffix(".log.md")
 
 
-def validate_spec(lines: list[str], spec_path: Path | None = None, file_bytes: int | None = None) -> dict[str, Any]:
+def _evaluate_log_evidence(log_lines: list[str], test_ids: list[str]) -> dict[str, Any]:
+    """按行序状态机解析 .log.md 中各 Txx 的末次状态、证据锚点、commit 与审查结论。"""
+    state: dict[str, dict[str, Any]] = {
+        tid: {"status": "MISSING", "line": None, "has_anchor": False, "commit": None, "waived": False}
+        for tid in test_ids
+    }
+    has_review = False
+    fence: tuple[str, int] | None = None
+
+    for ln_no, raw in enumerate(log_lines, start=1):
+        is_fl, fence = update_fence_state(raw, fence)
+        if is_fl or fence is not None:
+            continue
+        if "审查结论" in raw:
+            has_review = True
+
+        for rm in RETEST_RE.finditer(raw):
+            body = rm.group(1)
+            if re.search(r"(\bALL\b|全部)", body, re.IGNORECASE):
+                targets = test_ids
+            else:
+                targets = [t for t in TEST_ID_RE.findall(body) if t in state]
+            for t in targets:
+                state[t] = {"status": "STALE", "line": ln_no, "has_anchor": False, "commit": None, "waived": False}
+
+        has_waive = False
+        for wm in WAIVE_RETEST_RE.finditer(raw):
+            has_waive = True
+            for t in TEST_ID_RE.findall(wm.group(1)):
+                if t in state:
+                    state[t]["waived"] = True
+
+        if CHANGE_LINE_RE.match(raw):
+            continue
+
+        cleaned = strip_inline_code(raw)
+        is_fail = bool(FAIL_NEG_RE.search(cleaned))
+        is_pass = bool(PASS_RE.search(cleaned)) and not is_fail
+        if has_waive and not (is_fail or is_pass):
+            continue
+        if not (is_fail or is_pass):
+            continue
+
+        matched_tids = [t for t in TEST_ID_RE.findall(raw) if t in state]
+        if not matched_tids:
+            continue
+
+        if is_fail:
+            for t in matched_tids:
+                state[t] = {"status": "FAIL", "line": ln_no, "has_anchor": False, "commit": None, "waived": False}
+        else:
+            has_anchor = bool(EVIDENCE_ANCHOR_RE.search(raw))
+            cm = COMMIT_ANCHOR_RE.search(raw)
+            commit_val = cm.group(1) if cm else None
+            for t in matched_tids:
+                state[t] = {
+                    "status": "PASS",
+                    "line": ln_no,
+                    "has_anchor": has_anchor,
+                    "commit": commit_val,
+                    "waived": False,
+                }
+
+    return {"tests": state, "has_review": has_review}
+
+
+def _changed_source_files_since(repo: Path, commit_sha: str) -> tuple[bool, list[str], str | None]:
+    """返回 (commit_valid, 变更的非文档非测试源码文件列表, error_msg)。"""
+    code, resolved, _ = run_git(repo, ["rev-parse", "--verify", f"{commit_sha}^{{commit}}"])
+    if code != 0 or not resolved:
+        return False, [], f"无效 commit `{commit_sha}`"
+
+    changed: set[str] = set()
+    c_head, head_sha, _ = run_git(repo, ["rev-parse", "--verify", "HEAD"])
+    if c_head == 0 and head_sha and head_sha != resolved:
+        c_diff, out_diff, _ = run_git(repo, ["diff", "--name-only", resolved, "HEAD"])
+        if c_diff == 0 and out_diff:
+            changed.update(ln.strip().replace("\\", "/") for ln in out_diff.splitlines() if ln.strip())
+
+    c_wt, out_wt, _ = run_git(repo, ["diff", "--name-only", "HEAD"])
+    if c_wt == 0 and out_wt:
+        changed.update(ln.strip().replace("\\", "/") for ln in out_wt.splitlines() if ln.strip())
+
+    c_un, out_un, _ = run_git(repo, ["ls-files", "--others", "--exclude-standard"])
+    if c_un == 0 and out_un:
+        changed.update(ln.strip().replace("\\", "/") for ln in out_un.splitlines() if ln.strip())
+
+    src_changed = sorted(
+        p for p in changed if p and not p.startswith(".agent/") and not is_doc_or_data(p) and not is_test_file(p)
+    )
+    return True, src_changed, None
+
+
+def validate_spec(
+    lines: list[str],
+    spec_path: Path | None = None,
+    file_bytes: int | None = None,
+    workspace: Path | None = None,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
     infos: list[str] = []
@@ -324,31 +432,86 @@ def validate_spec(lines: list[str], spec_path: Path | None = None, file_bytes: i
     if non_blocking_count:
         infos.append(f"`## 非阻塞待确认` 含 {non_blocking_count} 条外部待确认项（已放行）。")
 
-    # 证据门禁：状态为 提测 / 上线 时强校验 .log.md
+    # 证据门禁：状态为 提测 / 上线 时按行序状态机强校验 .log.md
+    evidence: dict[str, Any] | None = None
     if norm_status in ("提测", "上线"):
         if not test_ids:
-            errors.append(f"状态为 `{norm_status}` 时，`## 测试清单` 至少须包含 1 条 `Txx` 编号测例（如 `T01`）以校验实测证据。")
+            errors.append(
+                f"状态为 `{norm_status}` 时，`## 测试清单` 至少须包含 1 条 `Txx` 编号测例；示例：`- T01 [单测] <Seam>：<输入 -> 预期>`。"
+            )
         log_path = spec_log_path(spec_path) if spec_path else None
-        log_lines: list[str] = []
         if log_path is None or not log_path.is_file():
-            errors.append(f"状态为 `{norm_status}` 缺少过程日志文件：`{log_path.name if log_path else '<定稿>.log.md'}`。")
+            errors.append(
+                f"状态为 `{norm_status}` 缺少过程日志文件：`{log_path.name if log_path else '<定稿>.log.md'}`（记录格式示例：`{EVIDENCE_EXAMPLE}`）。"
+            )
         else:
             log_lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-            missing_tids: list[str] = []
-            for tid in test_ids:
-                tid_pat = re.compile(rf"\b{re.escape(tid)}\b")
-                passed = any(
-                    tid_pat.search(ln) and PASS_RE.search(ln) and not FAIL_NEG_RE.search(ln)
-                    for ln in log_lines
-                )
-                if not passed:
-                    missing_tids.append(tid)
+            ev = _evaluate_log_evidence(log_lines, test_ids)
+            evidence = ev["tests"]
+
+            missing_tids = [t for t in test_ids if evidence[t]["status"] == "MISSING"]
+            failed_tids = [f"{t}(L{evidence[t]['line']})" for t in test_ids if evidence[t]["status"] == "FAIL"]
+            stale_tids = [f"{t}(L{evidence[t]['line']})" for t in test_ids if evidence[t]["status"] == "STALE"]
+            no_anchor_tids = [
+                f"{t}(L{evidence[t]['line']})"
+                for t in test_ids
+                if evidence[t]["status"] == "PASS" and not evidence[t]["has_anchor"]
+            ]
+
             if missing_tids:
                 errors.append(
-                    f"日志文件 `{log_path.name}` 缺少以下测例的通过记录（须同行含 `Txx` 与 `通过/PASS` 且不含否定词）：{', '.join(missing_tids)}"
+                    f"`{log_path.name}` 缺少通过记录：{', '.join(missing_tids)}（示例：`{EVIDENCE_EXAMPLE}`）。"
                 )
-            if has_high_risk and not any("审查结论" in ln for ln in log_lines):
-                errors.append(f"改动清单含 `[高]` 风险项，日志文件 `{log_path.name}` 缺少含 `审查结论` 的审查记录行。")
+            if failed_tids:
+                errors.append(
+                    f"`{log_path.name}` 以下测例末次记录为失败，须修复重测并追加新的 PASS 行：{', '.join(failed_tids)}。"
+                )
+            if stale_tids:
+                errors.append(
+                    f"`{log_path.name}` 以下测例已被 `重测:` 指令作废，须重测并追加新的 PASS 行：{', '.join(stale_tids)}。"
+                )
+            if no_anchor_tids:
+                errors.append(
+                    f"`{log_path.name}` 以下测例 PASS 行缺少证据锚点：{', '.join(no_anchor_tids)}（须含 `cmd=`/`traceId=`/`http=`/`sql=`/`commit=`/`log=` 之一；示例：`{EVIDENCE_EXAMPLE}`）。"
+                )
+
+            if workspace is not None:
+                commit_cache: dict[str, tuple[bool, list[str], str | None]] = {}
+                missing_commit: list[str] = []
+                waived_tids: list[str] = []
+                for t in test_ids:
+                    rec = evidence[t]
+                    if rec["status"] != "PASS" or not rec["has_anchor"]:
+                        continue
+                    if rec["waived"]:
+                        waived_tids.append(t)
+                        continue
+                    sha = rec["commit"]
+                    if not sha:
+                        missing_commit.append(f"{t}(L{rec['line']})")
+                        continue
+                    if sha not in commit_cache:
+                        commit_cache[sha] = _changed_source_files_since(workspace, sha)
+                    valid, changed_src, err_msg = commit_cache[sha]
+                    if not valid:
+                        errors.append(f"`{log_path.name}` 测例 `{t}`(L{rec['line']}) 含{err_msg}。")
+                    elif changed_src:
+                        sample = ", ".join(changed_src[:5])
+                        more = f" 等 {len(changed_src)} 个文件" if len(changed_src) > 5 else ""
+                        errors.append(
+                            f"`{log_path.name}` 测例 `{t}`(L{rec['line']}) 基于 `commit={sha}`，之后源码已变更（{sample}{more}），须重测或追加 `- 豁免重测: {t}（<原因>）`。"
+                        )
+                if missing_commit:
+                    errors.append(
+                        f"已启用 `--workspace` 代码过期校验，以下测例 PASS 行缺少 `commit=<sha>`：{', '.join(missing_commit)}（示例：`{EVIDENCE_EXAMPLE}`）。"
+                    )
+                if waived_tids:
+                    infos.append(f"已显式豁免源码变更重测的测例：{', '.join(waived_tids)}。")
+
+            if has_high_risk and not ev["has_review"]:
+                errors.append(
+                    f"改动清单含 `[高]` 风险项，`{log_path.name}` 缺少审查记录；示例：`- 审查结论：主控与第二顾问一致通过，无挡上线问题`。"
+                )
 
     return {
         "doc_type": "spec",
@@ -356,6 +519,7 @@ def validate_spec(lines: list[str], spec_path: Path | None = None, file_bytes: i
         "raw_status": raw_status,
         "has_high_risk": has_high_risk,
         "test_ids": test_ids,
+        "evidence": evidence,
         "ok": not errors,
         "errors": errors,
         "warnings": warnings,
@@ -402,7 +566,23 @@ def cmd_spec(args: argparse.Namespace) -> int:
         else:
             doc_type = "spec"
 
-    res = validate_checklist(lines) if doc_type == "checklist" else validate_spec(lines, target, len(raw_bytes))
+    ws_repo: Path | None = None
+    if args.workspace:
+        ws_path = Path(args.workspace).resolve()
+        if not ws_path.is_dir():
+            sys.stderr.write(f"错误：工作目录不存在：{ws_path}\n")
+            return 2
+        try:
+            ws_repo, _ = resolve_git_dirs(ws_path)
+        except RuntimeError as exc:
+            sys.stderr.write(f"错误：{exc}\n")
+            return 2
+
+    res = (
+        validate_checklist(lines)
+        if doc_type == "checklist"
+        else validate_spec(lines, target, len(raw_bytes), workspace=ws_repo)
+    )
     res["file"] = str(target)
 
     if args.json:
@@ -483,8 +663,7 @@ def parse_spec_changes(spec_path: Path) -> list[dict[str, Any]]:
             is_fl, log_fence = update_fence_state(line, log_fence)
             if is_fl or log_fence is not None:
                 continue
-            am = SCOPE_ALLOW_RE.match(line)
-            if am:
+            for am in SCOPE_ALLOW_RE.finditer(line):
                 tokens = _extract_tokens_from_line(am.group(1))
                 if tokens:
                     entries.append({"risk": None, "tokens": tokens, "raw": line.strip()})
@@ -1068,7 +1247,29 @@ def cmd_diff(args: argparse.Namespace) -> int:
     else:
         tier = "标准自审"
 
-    ok = (not all_findings) and (qg_result is None or qg_result["ok"])
+    quick_escalation: dict[str, Any] | None = None
+    if args.quick:
+        if args.quick_max_files <= 0:
+            sys.stderr.write("错误：--quick-max-files 必须为正整数。\n")
+            return 2
+        quick_src = [
+            x["path"]
+            for x in classified
+            if not x["path"].startswith(".agent/") and not is_doc_or_data(x["path"]) and not is_test_file(x["path"])
+        ]
+        esc_reasons: list[str] = []
+        if counts["HIGH"] > 0:
+            esc_reasons.append(f"命中 {counts['HIGH']} 个高危文件")
+        if len(quick_src) > args.quick_max_files:
+            esc_reasons.append(f"改动非测试源码 {len(quick_src)} 个 > {args.quick_max_files} 上限")
+        quick_escalation = {
+            "escalate": bool(esc_reasons),
+            "source_files": len(quick_src),
+            "max_files": args.quick_max_files,
+            "reasons": esc_reasons,
+        }
+
+    ok = (not all_findings) and (qg_result is None or qg_result["ok"]) and (not (quick_escalation and quick_escalation["escalate"]))
     report = {
         "repo": str(repo),
         "config_path": str(cfg_path) if cfg_path else None,
@@ -1077,6 +1278,7 @@ def cmd_diff(args: argparse.Namespace) -> int:
         "spec_entry_count": len(spec_entries),
         "summary": counts,
         "recommended_tier": tier,
+        "quick_escalation": quick_escalation,
         "ok": ok,
         "warnings": warnings,
         "static_findings": all_findings,
@@ -1097,6 +1299,16 @@ def cmd_diff(args: argparse.Namespace) -> int:
         print(f"- 改动总计：{counts['total']} 个文件（高危/越界 {counts['HIGH']}｜中 {counts['MEDIUM']}｜低 {counts['LOW']}）｜静态告警：{len(all_findings)} 处")
         tier_note = "（须交第二顾问，见 ~/.claude/bin/README.md）" if tier == "深度审查" else ""
         print(f"- **执行档位**：**{tier}**{tier_note}")
+        if quick_escalation:
+            if quick_escalation["escalate"]:
+                print(
+                    f"- ❌ **超出 quick 轻量通道准入**（{'；'.join(quick_escalation['reasons'])}），"
+                    "请升级为标准定稿流：`/zengbh-mode <需求描述>`"
+                )
+            else:
+                print(
+                    f"- ✅ **quick 轻量通道通过**（非测试源码 {quick_escalation['source_files']}/{quick_escalation['max_files']}，无高危信号）"
+                )
         if all_findings:
             print("\n### 静态告警（退出码 1）")
             for f in all_findings:
@@ -1579,6 +1791,7 @@ def main() -> int:
     p_spec = sub.add_parser("spec", help="校验定稿/上线清单结构、未决词与提测/上线证据门禁")
     p_spec.add_argument("file", help="定稿或上线清单 Markdown 路径")
     p_spec.add_argument("--type", choices=("auto", "spec", "checklist"), default="auto", help="文档类型")
+    p_spec.add_argument("--workspace", default=None, help="可选：绑定仓库路径，校验提测/上线测例 commit=<sha> 后源码是否变更")
     p_spec.add_argument("--json", action="store_true", help="输出 JSON 格式")
     p_spec.set_defaults(func=cmd_spec)
 
@@ -1586,6 +1799,8 @@ def main() -> int:
     p_diff.add_argument("--workspace", default=".", help="目标仓库路径")
     p_diff.add_argument("--base", default=None, help="基准分支或提交")
     p_diff.add_argument("--spec", default=None, help="定稿路径（用于越界校验与风险继承）")
+    p_diff.add_argument("--quick", action="store_true", help="轻量热修通道准入校验：命中高危或源码超上限时退出 1 提示升级")
+    p_diff.add_argument("--quick-max-files", type=int, default=QUICK_MAX_SRC_FILES, help="--quick 允许改动的非测试源码文件数上限（默认 3）")
     p_diff.add_argument("--staged", action="store_true", help="只扫暂存区新增行的静态告警（供 git pre-commit 调用，命中退出 1）")
     p_diff.add_argument("--json", action="store_true", help="输出 JSON 格式")
     p_diff.set_defaults(func=cmd_diff)
