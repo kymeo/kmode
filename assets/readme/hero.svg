@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">zengbh-mode v3 — 确定性优先的 AI 后端研发工作流套件</title>
+  <desc id="hero-desc">左侧展示 zengbh-mode v3 定位与四道门禁标签，右侧展示 gate.py 确定性门禁控制台示意。</desc>
+
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0F14"/>
+      <stop offset="100%" stop-color="#111823"/>
+    </linearGradient>
+    <linearGradient id="accent-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect width="1200" height="380" rx="24" fill="url(#bg-grad)"/>
+  <rect x="1" y="1" width="1198" height="378" rx="23" fill="none" stroke="#1F2937" stroke-width="2"/>
+  <rect x="48" y="0" width="220" height="4" rx="2" fill="url(#accent-line)"/>
+
+  <!-- Left: Title & Value Proposition -->
+  <g id="title-block" transform="translate(56 48)">
+    <!-- Version & Runtime Badges -->
+    <rect x="0" y="0" width="64" height="28" rx="6" fill="#064E3B" stroke="#10B981" stroke-width="1"/>
+    <text x="32" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#34D399">v3.0</text>
+
+    <rect x="76" y="0" width="196" height="28" rx="6" fill="#17202E" stroke="#334155" stroke-width="1"/>
+    <text x="174" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#94A3B8">ZERO-DEP PYTHON 3.10+</text>
+
+    <rect x="284" y="0" width="152" height="28" rx="6" fill="#17202E" stroke="#334155" stroke-width="1"/>
+    <text x="360" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" fill="#38BDF8">SINGLE-ENTRY SKILL</text>
+
+    <!-- Main Title -->
+    <text x="0" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="54" font-weight="800" fill="#F8FAFC" letter-spacing="-1">zengbh-mode</text>
+
+    <!-- Subtitle -->
+    <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="600" fill="#E2E8F0">极简、确定性优先的 AI 后端研发工作流套件</text>
+
+    <!-- Concrete Description -->
+    <text x="0" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#94A3B8">单入口 /zengbh-mode 驱动全流程，统一门禁 gate.py 用退出码兜底。</text>
+    <text x="0" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#94A3B8">方案 · 开发 · 提测 · 上线 — 零跳过、可验证、可追溯。</text>
+
+    <!-- 4 Gate Pills -->
+    <g transform="translate(0 244)">
+      <rect x="0" y="0" width="112" height="36" rx="8" fill="#131B26" stroke="#1E293B" stroke-width="1.5"/>
+      <circle cx="18" cy="18" r="4.5" fill="#10B981"/>
+      <text x="32" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#E2E8F0">spec</text>
+
+      <rect x="124" y="0" width="112" height="36" rx="8" fill="#131B26" stroke="#1E293B" stroke-width="1.5"/>
+      <circle cx="142" cy="18" r="4.5" fill="#38BDF8"/>
+      <text x="156" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#E2E8F0">diff</text>
+
+      <rect x="248" y="0" width="124" height="36" rx="8" fill="#131B26" stroke="#1E293B" stroke-width="1.5"/>
+      <circle cx="266" cy="18" r="4.5" fill="#F59E0B"/>
+      <text x="280" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#E2E8F0">parity</text>
+
+      <rect x="384" y="0" width="134" height="36" rx="8" fill="#131B26" stroke="#1E293B" stroke-width="1.5"/>
+      <circle cx="402" cy="18" r="4.5" fill="#A78BFA"/>
+      <text x="416" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#E2E8F0">context</text>
+    </g>
+  </g>
+
+  <!-- Right: Gate Console Proof Card -->
+  <g id="gate-console" transform="translate(694 40)">
+    <rect x="0" y="0" width="450" height="300" rx="16" fill="#070A0F" stroke="#243041" stroke-width="1.5"/>
+
+    <!-- Window Header -->
+    <rect x="0" y="0" width="450" height="40" rx="16" fill="#111827"/>
+    <rect x="0" y="24" width="450" height="16" fill="#111827"/>
+    <line x1="0" y1="40" x2="450" y2="40" stroke="#1F2937" stroke-width="1"/>
+    <circle cx="20" cy="20" r="5" fill="#EF4444"/>
+    <circle cx="38" cy="20" r="5" fill="#F59E0B"/>
+    <circle cx="56" cy="20" r="5" fill="#10B981"/>
+    <text x="80" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="600" fill="#94A3B8">gate.py — deterministic checks</text>
+
+    <!-- Gate Row 1: spec -->
+    <g transform="translate(20 60)">
+      <rect x="0" y="0" width="410" height="46" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+      <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#E2E8F0">$ gate.py spec .agent/specs/task.md</text>
+      <text x="14" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13" fill="#64748B">定稿结构 · Txx 末态 · 证据锚点 · commit 漂移</text>
+      <rect x="336" y="10" width="62" height="24" rx="5" fill="#064E3B"/>
+      <text x="367" y="26" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#34D399">EXIT 0</text>
+    </g>
+
+    <!-- Gate Row 2: diff -->
+    <g transform="translate(20 116)">
+      <rect x="0" y="0" width="410" height="46" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+      <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#E2E8F0">$ gate.py diff --workspace . --spec ...</text>
+      <text x="14" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13" fill="#64748B">6 类坏味道 · 越界检测 · 高危信号定档</text>
+      <rect x="336" y="10" width="62" height="24" rx="5" fill="#064E3B"/>
+      <text x="367" y="26" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#34D399">EXIT 0</text>
+    </g>
+
+    <!-- Gate Row 3: parity -->
+    <g transform="translate(20 172)">
+      <rect x="0" y="0" width="410" height="46" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+      <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#E2E8F0">$ gate.py parity --base origin/prod</text>
+      <text x="14" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13" fill="#64748B">git patch-id 核对 cherry-pick 一致性</text>
+      <rect x="336" y="10" width="62" height="24" rx="5" fill="#064E3B"/>
+      <text x="367" y="26" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#34D399">EXIT 0</text>
+    </g>
+
+    <!-- Gate Row 4: context -->
+    <g transform="translate(20 228)">
+      <rect x="0" y="0" width="410" height="46" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+      <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#E2E8F0">$ gate.py context --workspace .</text>
+      <text x="14" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13" fill="#64748B">知识库体积 · 双向引用 · 明文凭据 · CONFLICT</text>
+      <rect x="336" y="10" width="62" height="24" rx="5" fill="#064E3B"/>
+      <text x="367" y="26" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#34D399">EXIT 0</text>
+    </g>
+  </g>
+</svg>
