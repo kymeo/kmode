@@ -1,13 +1,6 @@
----
-name: data
-description: 【可选】仅用户显式点名时使用。数据分析、留存与收入测算的 8 条证据与口径铁律。
-disable-model-invocation: true
-argument-hint: <分析问题或数据需求>
----
+# 数据分析标准（Data）
 
-# 数据分析标准（Data · 可选技能）
-
-先跑 `python <KIT>/scripts/zkit.py context` 查 `.agent/glossary.md` 与 `query_log_dir`。开工用三行亮出问题、口径（分子/分母/时间窗/锚点）与交付物：**核心口径有歧义时按 [alignment-protocol.md](../../references/alignment-protocol.md) 硬刹车确认**；明确则直接跑。中途改口径须重算或标“作废”。
+开工先用三行亮出问题、口径（分子/分母/时间窗/锚点）与交付物：核心口径有歧义先停下确认，明确则直接跑；中途改口径须重算或标“作废”。
 
 ## 8 条证据铁律（交付前逐条核验）
 1. **口径明确**：写明分子、分母、时间窗、时间锚点（下单/支付、UTC/本地）与来源（连接/库/表）。
@@ -20,6 +13,5 @@ argument-hint: <分析问题或数据需求>
 8. **反面证据**：论证结论重要时，同步给出最强反面证据与失效条件。
 
 ## 交付方式
-- 对话只给结论数字与对比表；完整口径与可重跑 SQL 写入 `query_log_dir`。
-- 复杂多维汇报可按需用 [report-viewer.template.html](../../templates/report-viewer.template.html) 生成单文件 HTML。
+- 对话只给结论数字与对比表；完整口径与可重跑 SQL 落盘至项目约定查询日志目录。
 - 结尾一行标明哪些数字未经独立复算。

@@ -1,0 +1,426 @@
+"""gate.py 单元测试（搬运复用 v2 核心回归用例 + v3 证据门禁/信号定档/config 联动）。"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+KIT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(KIT_ROOT))
+import gate  # noqa: E402
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+def _init_repo(repo: Path) -> None:
+    repo.mkdir(parents=True, exist_ok=True)
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.email", "ci@example.com")
+    _git(repo, "config", "user.name", "ci")
+    (repo / "README.md").write_text("demo\n", encoding="utf-8", newline="\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "init")
+
+
+class TestGateSpec(unittest.TestCase):
+    def test_spec_inline_code_todo_non_blocking_and_nested_fence(self) -> None:
+        lines = [
+            "状态：方案 2026-12-07",
+            "# 任务状态流转",
+            "## 1. 目标",
+            "新增 `TaskStatus.TODO` 到 `TaskStatus.DONE`，不处理 `TBD`。",
+            "````markdown",
+            "```text",
+            "## 伪造标题",
+            "这里有 TODO 待定 仅作示例",
+            "```",
+            "待确认 仍在四反引号围栏内",
+            "````",
+            "## 2. 业务规则与边界",
+            "- 仅允许 ``TODO`` 态发起取消。",
+            "## 3. 改动清单",
+            "- [高] `src/task/TaskService.java#cancel`：校验前置状态。",
+            "  - 补充说明：分布式锁包在事务外层。",
+            "## 4. 测试清单",
+            "- T01 [单测] `TaskService.cancel`：输入 `TODO` 返回成功。",
+            "## 5. 发版顺序",
+            "1. 发布服务。",
+            "## 非阻塞待确认",
+            "- 提示文案待产品确认，默认“已取消”。",
+        ]
+        res = gate.validate_spec(lines)
+        self.assertTrue(res["ok"], res["errors"])
+        self.assertEqual(res["status"], "方案")
+        self.assertEqual(res["test_ids"], ["T01"])
+        self.assertEqual(len(res["infos"]), 1)
+
+    def test_spec_blocks_core_pending_missing_risk_and_legacy_status_map(self) -> None:
+        lines = [
+            "状态：方案已定稿 2026-12-06",
+            "## 1. 目标",
+            "状态 `TODO` 的超时时间待定。",
+            "## 2. 业务规则与边界",
+            "- 正常。",
+            "## 3. 改动清单",
+            "- `TaskService.java`：缺少风险标签。",
+            "## 4. 测试清单",
+            "- T01 单测。",
+            "## 5. 发版顺序",
+            "1. 发布。",
+        ]
+        res = gate.validate_spec(lines, file_bytes=16 * 1024)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["status"], "方案")
+        joined = "\n".join(res["errors"])
+        self.assertIn("待定", joined)
+        self.assertIn("风险标签", joined)
+        self.assertTrue(any("15 KB" in w for w in res["warnings"]))
+        self.assertTrue(any("兼容旧状态值" in i for i in res["infos"]))
+
+    def test_checklist_blocks_pending(self) -> None:
+        lines = [
+            "# 发布 上线清单",
+            "## 1. 发版范围",
+            "- main",
+            "## 2. 上线步骤",
+            "1. SQL：保留 `TODO` 枚举，索引策略待确认",
+            "## 3. 上线后核对",
+            "- 查日志",
+            "## 4. 回滚方案",
+            "- 回滚镜像",
+        ]
+        res = gate.validate_checklist(lines)
+        self.assertFalse(res["ok"])
+        self.assertIn("待确认", res["errors"][0])
+
+    def test_evidence_gate_for_testing_and_released_states(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            spec = d / "demo.md"
+            log = d / "demo.log.md"
+            base_body = (
+                "状态：提测 2026-12-07\n"
+                "## 1. 目标\n扣币解锁。\n"
+                "## 2. 业务规则与边界\n- 原子更新。\n"
+                "## 3. 改动清单\n- [高] `PayService.java`：扣币。\n"
+                "## 4. 测试清单\n- T01 扣币成功\n- T02 余额不足\n"
+                "## 5. 发版顺序\n1. 发布。\n"
+            )
+            spec.write_text(base_body, encoding="utf-8")
+
+            # 1) 缺 log 失败
+            p1 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p1.returncode, 1)
+            self.assertTrue(any("缺少过程日志文件" in e for e in json.loads(p1.stdout)["errors"]))
+
+            # 2) log 含否定词“未通过”/“FAIL”不得误判通过，且缺审查结论失败
+            log.write_text("- T01 未通过：报错 500\n- T02 PASS 但先 FAIL\n", encoding="utf-8")
+            p2 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p2.returncode, 1)
+            errs = "\n".join(json.loads(p2.stdout)["errors"])
+            self.assertIn("T01", errs)
+            self.assertIn("T02", errs)
+            self.assertIn("审查结论", errs)
+
+            # 3) 补齐通过记录与审查结论 → 通过
+            log.write_text("- T01 通过：余额扣减正确\n- T02 PASS：返回 needRecharge\n- 审查结论：Gemini 与主控一致通过\n", encoding="utf-8")
+            p3 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p3.returncode, 0, p3.stdout + p3.stderr)
+
+            # 4) 提测状态但测试清单无 Txx 编号 → 必须退出 1
+            spec.write_text(base_body.replace("- T01 扣币成功\n- T02 余额不足", "- 无编号测例"), encoding="utf-8")
+            p4 = subprocess.run([sys.executable, str(KIT_ROOT / "gate.py"), "spec", str(spec), "--json"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(p4.returncode, 1)
+            self.assertTrue(any("Txx" in e for e in json.loads(p4.stdout)["errors"]))
+
+
+class TestGateDiff(unittest.TestCase):
+    def test_static_hazards_scope_whitelist_and_high_risk_signals(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / ".agent").mkdir()
+            spec = repo / ".agent" / "demo.md"
+            spec.write_text(
+                "状态：开发 2026-12-07\n## 3. 改动清单\n"
+                "- [低] `src/BillCalc.java`：账单计算。\n"
+                "- [中] `src/OrderMapper.xml`：查询。\n",
+                encoding="utf-8",
+            )
+            log = repo / ".agent" / "demo.log.md"
+            log.write_text(
+                "- 排查时顺带看了 `src/MentionedOnly.java`，不应放行。\n"
+                "- 范围变更: `src/AllowedExtra.java`\n",
+                encoding="utf-8",
+            )
+            (repo / "src").mkdir()
+            (repo / "src" / "BillCalc.java").write_text(
+                "class BillCalc {\n"
+                "  double totalAmount = 1.0;\n"
+                "  void run() {\n"
+                "    System.out.println(\"[DEBUG-a1b2] trace\");\n"
+                "    try { } catch (Exception e) {}\n"
+                "  }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "OrderMapper.xml").write_text(
+                "<select>SELECT * FROM orders ORDER BY ${sortCol}</select>\n", encoding="utf-8"
+            )
+            (repo / "src" / "AllowedExtra.java").write_text("class AllowedExtra { int x = 1; }\n", encoding="utf-8")
+            (repo / "src" / "MentionedOnly.java").write_text("class MentionedOnly { int x = 1; }\n", encoding="utf-8")
+
+            proc = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--spec", str(spec), "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 1)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["recommended_tier"], "深度审查")
+            rules = {f["rule"] for f in report["static_findings"]}
+            self.assertTrue({"DEBUG_TAG", "EMPTY_CATCH", "FLOAT_MONEY", "MYBATIS_UNSAFE"}.issubset(rules), rules)
+            by_path = {f["path"]: f for f in report["files"]}
+            self.assertTrue(by_path["src/AllowedExtra.java"]["spec_matched"])
+            self.assertFalse(any("越界" in r for r in by_path["src/AllowedExtra.java"]["reasons"]))
+            self.assertFalse(by_path["src/MentionedOnly.java"]["spec_matched"])
+            self.assertTrue(any("越界" in r for r in by_path["src/MentionedOnly.java"]["reasons"]))
+
+    def test_high_risk_code_signal_ignores_comments_and_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / "src").mkdir()
+            (repo / "src" / "Plain.java").write_text(
+                "class Plain {\n  // @Transactional BigDecimal setIfAbsent\n  int x = 1;\n}\n", encoding="utf-8"
+            )
+            (repo / "src" / "PlainTest.java").write_text(
+                "class PlainTest { BigDecimal a; }\n", encoding="utf-8"
+            )
+            p1 = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--json"],
+                capture_output=True, text=True, check=True, encoding="utf-8",
+            )
+            self.assertEqual(json.loads(p1.stdout)["recommended_tier"], "标准自审")
+
+            (repo / "src" / "TxService.java").write_text(
+                "class TxService {\n  @Transactional\n  public void deductCoin() {}\n}\n", encoding="utf-8"
+            )
+            p2 = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--json"],
+                capture_output=True, text=True, check=True, encoding="utf-8",
+            )
+            r2 = json.loads(p2.stdout)
+            self.assertEqual(r2["recommended_tier"], "深度审查")
+            tx = next(f for f in r2["files"] if f["path"] == "src/TxService.java")
+            self.assertTrue(any("高危信号" in r and "事务" in r and "资金" in r for r in tx["reasons"]), tx["reasons"])
+
+    def test_negative_samples_multiline_catch_float_money_and_suppressions(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / "src").mkdir()
+            (repo / "src" / "Existing.java").write_text(
+                "class Existing {\n  void f() {\n    try { a(); }\n    catch (RuntimeException e) {\n      handle(e);\n    }\n  }\n}\n",
+                encoding="utf-8",
+            )
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "add existing")
+
+            # 非连续 hunk 不误报空 catch
+            (repo / "src" / "Existing.java").write_text(
+                "class Existing {\n  void f() {\n    try { a(); }\n    catch (Exception e) {\n      handle(e);\n    } // end\n  }\n}\n",
+                encoding="utf-8",
+            )
+            fake_ghp = "ghp_" + "A1b2C3" * 6
+            (repo / "src" / "Pay.java").write_text(
+                "class Pay {\n"
+                "  double percent = 0.5;\n"
+                "  double amountUsd = 1.0;\n"
+                "  @SuppressWarnings(\"unchecked\")\n"
+                "  void ok() {}\n"
+                "  @SuppressWarnings(\"all\")\n"
+                "  void bad() {\n"
+                "    try { work(); }\n"
+                "    catch (Exception e) {\n"
+                "    }\n"
+                "  }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "pay.py").write_text(
+                "amount: float = 1.0\n"
+                "percent: float = 0.5\n"
+                f"tok = \"{fake_ghp}\"\n"
+                "import os  # noqa: E402\n"
+                "x = 1  # noqa\n"
+                "def bad():\n"
+                "    try:\n"
+                "        run()\n"
+                "    except ValueError:\n"
+                "        pass\n",
+                encoding="utf-8",
+            )
+            (repo / "src" / "query.sql").write_text(
+                "-- SELECT * FROM orders ORDER BY ${ignoredCol}\n"
+                "SELECT * FROM orders ORDER BY ${realCol};\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 1)
+            rep = json.loads(proc.stdout)
+            pairs = {(f["path"], f["rule"], f["line"]) for f in rep["static_findings"]}
+            self.assertEqual(
+                pairs,
+                {
+                    ("src/Pay.java", "FLOAT_MONEY", 3),
+                    ("src/Pay.java", "LINT_SUPPRESS", 6),
+                    ("src/Pay.java", "EMPTY_CATCH", 9),
+                    ("src/pay.py", "FLOAT_MONEY", 1),
+                    ("src/pay.py", "HARDCODED_SECRET", 3),
+                    ("src/pay.py", "LINT_SUPPRESS", 5),
+                    ("src/pay.py", "EMPTY_CATCH", 9),
+                    ("src/query.sql", "MYBATIS_UNSAFE", 2),
+                },
+                rep["static_findings"],
+            )
+            self.assertEqual(len(rep["suppressions"]), 2)
+
+    def test_worktree_config_fallback_no_base_inheritance_and_quality_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            main_repo = root / "main"
+            _init_repo(main_repo)
+            (main_repo / ".agent" / "scripts").mkdir(parents=True)
+            qg = main_repo / ".agent" / "scripts" / "qg.py"
+            qg.write_text("import sys\nprint('QG_FAIL')\nsys.exit(1)\n", encoding="utf-8")
+            (main_repo / ".agent" / "config.json").write_text(
+                json.dumps({"base": "main", "quality_gate_cmd": f"{sys.executable} .agent/scripts/qg.py"}),
+                encoding="utf-8",
+            )
+
+            wt = root / "wt"
+            _git(main_repo, "worktree", "add", "-b", "feat/wt", str(wt), "main")
+            try:
+                (wt / "a.txt").write_text("hello\n", encoding="utf-8")
+                proc = subprocess.run(
+                    [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(wt), "--json"],
+                    capture_output=True, text=True, encoding="utf-8",
+                )
+                self.assertEqual(proc.returncode, 1)
+                rep = json.loads(proc.stdout)
+                self.assertTrue(any("不继承主仓 base" in w for w in rep["warnings"]))
+                self.assertIsNotNone(rep["quality_gate"])
+                self.assertFalse(rep["quality_gate"]["ok"])
+                self.assertIn("QG_FAIL", rep["quality_gate"]["stdout"])
+            finally:
+                subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=main_repo, capture_output=True)
+
+    def test_merge_base_excludes_colleague_commits(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            _git(repo, "checkout", "-b", "feat/mine")
+            (repo / "Mine.java").write_text("class Mine {}\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "mine")
+            _git(repo, "checkout", "main")
+            (repo / "Colleague.java").write_text("class Colleague {}\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "colleague")
+            _git(repo, "checkout", "feat/mine")
+
+            proc = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--base", "main", "--json"],
+                capture_output=True, text=True, check=True, encoding="utf-8",
+            )
+            paths = {f["path"] for f in json.loads(proc.stdout)["files"]}
+            self.assertIn("Mine.java", paths)
+            self.assertNotIn("Colleague.java", paths)
+
+    def test_staged_only_scans_index_for_pre_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            (repo / "A.java").write_text('class A { void f(){ log.info("[DEBUG-ab12] x"); } }\n', encoding="utf-8")
+            (repo / "B.java").write_text("class B { void g(){ try { x(); } catch (Exception e) {} } }\n", encoding="utf-8")
+            cmd = [sys.executable, str(KIT_ROOT / "gate.py"), "diff", "--workspace", str(repo), "--staged"]
+
+            clean = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(clean.returncode, 0, "未暂存的改动不应被提交前检查拦截")
+            self.assertEqual(clean.stdout.strip(), "")
+
+            _git(repo, "add", "A.java")
+            hit = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(hit.returncode, 1)
+            self.assertIn("DEBUG_TAG A.java:1", hit.stderr)
+            self.assertNotIn("B.java", hit.stderr)
+
+
+class TestGateParity(unittest.TestCase):
+    def test_parity_matching_missing_drift_and_same_target_test_dedup(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "app"
+            _init_repo(repo)
+            _git(repo, "checkout", "-b", "feat/mine")
+            (repo / "a.txt").write_text("alpha\n", encoding="utf-8", newline="\n")
+            _git(repo, "add", "a.txt")
+            _git(repo, "commit", "-m", "feat: add a")
+            sha_a = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+            (repo / "b.txt").write_text("beta\n", encoding="utf-8", newline="\n")
+            _git(repo, "add", "b.txt")
+            _git(repo, "commit", "-m", "feat: add b")
+            sha_b = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+            _git(repo, "checkout", "-b", "release/req", "main")
+            (repo / "other.txt").write_text("o\n", encoding="utf-8", newline="\n")
+            _git(repo, "add", "other.txt")
+            subprocess.run(["git", "commit", "--author", "Alice <alice@example.com>", "-m", "other"], cwd=repo, check=True, capture_output=True)
+            _git(repo, "cherry-pick", sha_a)
+
+            # 漏提 sha_b → 退出 1；target==test 自动去重
+            p1 = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "parity", "--workspace", str(repo), "--base", "main", "--source", "feat/mine", "--target", "release/req", "--test", "release/req", "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p1.returncode, 1)
+            d1 = json.loads(p1.stdout)
+            self.assertIsNone(d1["test"])
+            self.assertEqual([x["subject"] for x in d1["missing_in_target"]], ["feat: add b"])
+
+            # 补齐后通过且分拣出 Alice
+            _git(repo, "cherry-pick", sha_b)
+            p2 = subprocess.run(
+                [sys.executable, str(KIT_ROOT / "gate.py"), "parity", "--workspace", str(repo), "--base", "main", "--source", "feat/mine", "--target", "release/req", "--json"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p2.returncode, 0)
+            d2 = json.loads(p2.stdout)
+            self.assertEqual(len(d2["target_mine"]), 2)
+            self.assertEqual([x["author"] for x in d2["target_others"]], ["Alice"])
+
+
+class TestKitSelfCheck(unittest.TestCase):
+    def test_budgets_and_local_links(self) -> None:
+        self.assertLessEqual((KIT_ROOT / "SKILL.md").stat().st_size, 4608)
+        self.assertLessEqual((KIT_ROOT / "review.md").stat().st_size, 4608)
+        for md in KIT_ROOT.glob("*.md"):
+            text = md.read_text(encoding="utf-8")
+            for target in re.findall(r"\[[^\]]+\]\(([^)#]+)\)", text):
+                if target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                self.assertTrue((md.parent / target).is_file(), f"死链：{md.name} -> {target}")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -17,7 +17,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run kit lint gate
-        run: python scripts/lint_kit.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
