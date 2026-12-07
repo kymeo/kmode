@@ -35,6 +35,7 @@ argument-hint: <需求|quick 任务|定稿路径|报错现象|查数问题>
 - **`提测` → `上线`**：合入发布分支，跑 `gate.py parity` 核对补丁一致并分拣提交；只读核对生产库/配置/任务，生成 `<定稿名>-上线清单.md` 并过 `gate.py spec <清单> --type checklist`；上线后按清单只读验收，清理测试造数，改 `上线`。
 
 ## 4. 铁律与收尾
+- **拷问定格式**：交付文档无 `.agent/templates/doc-<类型>.md`，或新建/修订 `CLAUDE.md`、`AGENTS.md` 时，按 [format-interview.md](format-interview.md) 拷问后再写并落盘复用。
 - **安全确认**：推共享/测试分支、改 Nacos、触发 Jenkins 或动测试数据前，先列清目标、变更与回滚锚点获确认。
 - **知识沉淀**：排错与查数过程对 `.agent/` 默认只读，未实证推断不落盘。仅用户纠正或工具实证的事实写入 `.agent/glossary.md`（≤8 KB 先删后加）或 `.agent/context/`，附 `[来源 | YYYY-MM-DD]`；新旧冲突标 `CONFLICT:`（推断不覆盖人定口径）；废弃旧值删除或标废弃。改完跑 `gate.py context --workspace <仓>`；可编码的技术坑补单测或仓内 `quality-gate.py`。
 - **会话交接**：每次收尾附一行可复制命令：`/zengbh-mode <定稿路径>`。
