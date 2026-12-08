@@ -49,9 +49,9 @@ argument-hint: [聚焦主题 / 历史会话说明，留空复盘当前会话]
 
 ## 4. 规则修改约束
 
-- 若本次涉及修改 `CLAUDE.md` / `AGENTS.md` / `glossary.md`，遵循 `~/.agents/kmode/skills/format/SKILL.md` 的写作标尺（正向动作、一行一条、去缓存、先展示改动前后对比）。
+- 若本次涉及修改 `CLAUDE.md` / `AGENTS.md` / `glossary.md`，遵循 `~/.agents/kmode/skills/codify/SKILL.md` 的写作标尺（正向动作、一行一条、去缓存、先展示改动前后对比）。
 - 若目标仓库的 `AGENTS.md` 被团队仓跟踪，私有约定写入 `CLAUDE.md`。
-- 若发现 **业务仓缺少 5 行常驻后端红线**（见 `safety` 技能），作为建议列出，不擅自修改未授权仓库。
+- 若发现 **业务仓缺少 5 行常驻后端红线**（见 `redline` 技能），作为建议列出，不擅自修改未授权仓库。
 
 ## 5. 完成条件
 

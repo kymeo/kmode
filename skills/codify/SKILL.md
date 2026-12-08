@@ -1,11 +1,11 @@
 ---
-name: format
+name: codify
 description: 首次产出某类交付文档时先拷问格式并落盘模板，或新建/修订 CLAUDE.md、AGENTS.md、glossary.md 规则文件。仅手动触发。
 disable-model-invocation: true
 argument-hint: <文档类型（如 上线清单/联调文档）| 规则文件路径（如 AGENTS.md）>
 ---
 
-# format — 文档格式与规则文件拷问
+# codify — 文档格式与规则文件拷问
 
 管两件事：**① 交付文档格式约定**（上线清单、提测说明、接口联调文档、排错报告、查数报告等；定稿走 `/spec` 除外）；**② 规则与术语文件编写/修订**（`CLAUDE.md`、`AGENTS.md`、`.agent/glossary.md`、ADR）。
 

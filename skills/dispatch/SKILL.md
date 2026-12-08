@@ -65,7 +65,7 @@ argument-hint: "[provider/model] [low|medium|high|xhigh] [readonly|write] [resum
 - **独立顾问/审查（`readonly`）**：
   - prompt 头部附约束：`你是独立只读顾问：单轮交成品、不提问、结论带 file:line 或权威出处、不执行任何写操作`。
   - **方案阶段（`/spec`）**：只传用户原话、需求原始资料与客观事实，**严禁喂入主控草稿与倾向**。
-  - **审码阶段（`audit`）**：只传 diff 范围、定稿路径（契约）、高危文件清单与 `~/.agents/kmode/skills/{audit,safety}/SKILL.md`，**严禁喂入主控结论与推理**，要求对抗式找错。
+  - **审码阶段（`audit`）**：只传 diff 范围、定稿路径（契约）、高危文件清单与 `~/.agents/kmode/skills/{audit,redline}/SKILL.md`，**严禁喂入主控结论与推理**，要求对抗式找错。
   - 同一议题最多 **2 轮**；主控必须亲手回读核实关键 `file:line`；**偏好项不算共识，单列问用户**。
 - **派活写码（`write`）**：
   - prompt 写清目标文件白名单、输入输出契约、禁改范围与验证命令；干完后主控跑 `git status --short` / `git diff` 核对无越界与坏味道，再跑单测验收。

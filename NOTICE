@@ -6,14 +6,14 @@ following MIT-licensed open-source repositories:
 
 1. Matt Pocock — https://github.com/mattpocock/skills (MIT License)
    - Dual-layer user-invoked vs model-invoked architecture
-   - Design-tree frontier grilling, domain glossary & ADR discipline (grill, format)
+   - Design-tree frontier grilling, domain glossary & ADR discipline (grill, codify)
    - Tight red-loop bug diagnosis with performance branch (diagnose)
    - Vertical-slice seam-based TDD & tautological test avoidance (tdd)
    - Two-axis isolated code review, session retrospective & dated handoff (audit, retro, handoff)
    - Full license text: LICENSES/mattpocock-skills.txt
 
 2. Addy Osmani — https://github.com/addyosmani/agent-skills (MIT License)
-   - Anti-weakening floor guard concepts (safety, audit)
+   - Anti-weakening floor guard concepts (redline, audit)
    - Fresh-context adversarial doubt reconciliation & doubt-theater guard (audit)
    - Version-pinned primary-source verification & retrieval hygiene (research)
 
