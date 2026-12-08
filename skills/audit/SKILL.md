@@ -3,7 +3,7 @@ name: audit
 description: 双轴隔离代码审查与跨模型回读证伪。当用户要求 review/审查/检查 diff、分支、PR 或改动质量时使用；即使 diff 已贴在对话里且看似很快就能看完也适用。仅写 commit 说明、解释代码或排查报错时不触发。
 ---
 
-# audit — 双轴隔离审码与 Gemini 证伪
+# audit — 双轴隔离审码与跨模型证伪
 
 **只报真问题，给足证据，主控必须亲手回读核实每条挡上线项。** 避开 Claude Code 内置 `/review` 与 `/code-review`，本技能统一用 `/audit`。
 

@@ -11,7 +11,7 @@ argument-hint: [聚焦主题 / 历史会话说明，留空复盘当前会话]
 
 ## 1. 复盘信息采集
 
-- 默认复盘当前会话（含刚完成的定稿、diff、报错、用户纠正与 Gemini 审查记录）；若用户指定其他主题或历史会话，先读对应一手记录。
+- 默认复盘当前会话（含刚完成的定稿、diff、报错、用户纠正与外部顾问审查记录）；若用户指定其他主题或历史会话，先读对应一手记录。
 - 顺手读取项目 `AGENTS.md`（及私有 `CLAUDE.md`）、`.agent/glossary.md`、`.agent/config.json` 与 `.agent/solutions/` 目录。
 
 ## 2. 知识复利沉淀（`.agent/solutions/`）
