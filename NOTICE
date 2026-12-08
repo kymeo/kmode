@@ -1,13 +1,24 @@
 Third-Party Notices
 ===================
 
-This repository adapts and distills concepts originally authored by Matt Pocock
-in https://github.com/mattpocock/skills, licensed under the MIT License.
+kmode (by kymeo) distills and adapts engineering workflow concepts from the
+following MIT-licensed open-source repositories:
 
-In v3.0.0, those adapted materials were further condensed into:
+1. Matt Pocock — https://github.com/mattpocock/skills (MIT License)
+   - Dual-layer user-invoked vs model-invoked architecture
+   - Design-tree frontier grilling, domain glossary & ADR discipline (grill, format)
+   - Tight red-loop bug diagnosis with performance branch (diagnose)
+   - Vertical-slice seam-based TDD & tautological test avoidance (tdd)
+   - Two-axis isolated code review, session retrospective & dated handoff (audit, retro, handoff)
+   - Full license text: LICENSES/mattpocock-skills.txt
 
-- debug.md (distilled from diagnosing-bugs)
-- SKILL.md (incorporates decision-tree frontier questioning from grill-me and vertical-slice TDD discipline from tdd)
+2. Addy Osmani — https://github.com/addyosmani/agent-skills (MIT License)
+   - Anti-weakening floor guard concepts (safety, audit)
+   - Fresh-context adversarial doubt reconciliation & doubt-theater guard (audit)
+   - Version-pinned primary-source verification & retrieval hygiene (research)
 
-Copyright (c) 2026 Matt Pocock
-The full MIT License text is included in LICENSES/mattpocock-skills.txt.
+3. Every Inc. — https://github.com/EveryInc/compound-engineering-plugin (MIT License)
+   - Compounding solution notes into .agent/solutions/ (retro, spec)
+
+4. Dietrich Gebert — https://github.com/DietrichGebert/ponytail (MIT License)
+   - Six-step minimal-solution ladder, grep-all-callers outside diff & `shortcut:` annotation (spec, build, audit, diagnose)

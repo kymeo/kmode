@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="120" viewBox="0 0 1200 120" role="img" aria-labelledby="s3-title s3-desc">
-  <title id="s3-title">03 安装、配置与套件结构</title>
-  <desc id="s3-desc">章节标题：Windows Junction 挂载、pre-commit 钩子与项目级可选配置。</desc>
-  <rect width="1200" height="120" rx="16" fill="#0B0F14" stroke="#1F2937" stroke-width="1.5"/>
-  <rect x="0" y="24" width="6" height="72" rx="3" fill="#F59E0B"/>
-  <text x="40" y="58" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#F59E0B">03 · SETUP &amp; STRUCTURE</text>
-  <text x="40" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="34" font-weight="800" fill="#F8FAFC">安装、配置与目录速览</text>
-  <text x="1152" y="70" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#64748B">Windows Junction · pre-commit · .agent/config.json</text>
-</svg>

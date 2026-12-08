@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="120" viewBox="0 0 1200 120" role="img" aria-labelledby="s1-title s1-desc">
-  <title id="s1-title">01 核心工作流与入参分流</title>
-  <desc id="s1-desc">章节标题：一个入口命令覆盖需求定稿、微改快修、状态推进、排错与查数。</desc>
-  <rect width="1200" height="120" rx="16" fill="#0B0F14" stroke="#1F2937" stroke-width="1.5"/>
-  <rect x="0" y="24" width="6" height="72" rx="3" fill="#38BDF8"/>
-  <text x="40" y="58" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#38BDF8">01 · WORKFLOW</text>
-  <text x="40" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="34" font-weight="800" fill="#F8FAFC">只需记住 1 个入口：/zengbh-mode</text>
-  <text x="1152" y="70" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#64748B">SKILL.md · 方案 → 开发 → 提测 → 上线</text>
-</svg>
