@@ -2,21 +2,28 @@
 name: handoff
 description: 把当前会话压缩成轻量交接单写入系统 %TEMP%，方便换新窗口、切任务或交给 Codex 继续。仅手动触发。
 disable-model-invocation: true
-argument-hint: [下一会话要做什么，如“继续实现 T04 并提测”]
+argument-hint: "[下一会话目标 | resume 接续最新交接单]"
 ---
 
-# handoff — 跨会话交接单
+# handoff — 跨会话交接单（支持一键开新会话与 resume）
 
-在阶段边界（如聊完方案、改完一半被插单、窗口过长、准备切到另一个工具/窗口）生成一份**可移植、防漂移**的交接 Markdown。
+在阶段边界（如聊完方案、改完一半被插单、窗口过长、准备切到另一个工具/窗口）生成一份**可移植、防漂移**的交接 Markdown；**也支持在新窗口敲 `/handoff resume` 免复制路径自动续接**。
 
-> **先判断是否真需要交接**（按成本从低到高）：
+## 0. 续接模式（`/handoff resume`）
+
+当入参为 `resume`（或用户说“接着上次交接继续”）时：
+1. 优先读取 `%TEMP%\handoff-latest-<当前目录名>.md`；若不存在，扫描 `%TEMP%\handoff-*.md` 取最新修改的一份（若有多份近期不同任务，列前 3 份让用户点选）。
+2. 先按顶部提醒执行 `git status --short`、`git branch --show-current`、`git log -3 --oneline` 核实真实状态是否已漂移。
+3. 汇报“已接续 `<标题>`（生成于 `<时间>`）+ 状态有无漂移 + 建议第一步”，直接推进。
+
+> **先判断是否真需要写交接**（按成本从低到高）：
 > `1. 能继续就继续（保留一手上下文）` → `2. 后续与本会话无关直接 /clear` → `3. 跨窗口/跨工具/切目录/插单分支用 /handoff` → `4. 独立可离线任务派子代理` → `5. 最后才选 /compact`
 
-## 1. 输出路径
+## 1. 输出路径（时间戳归档 + `latest` 指针）
 
 写入 **系统临时目录 `%TEMP%`**（Windows 下通过 `$env:TEMP`，绝不污染业务仓目录）：
-- 文件名：`handoff-<简短英文slug>-<YYYYMMDD-HHMM>.md`
-- 例：`%TEMP%\handoff-order-refund-20261208-1430.md`
+- 归档副本：`handoff-<简短英文slug>-<YYYYMMDD-HHMM>.md`（例：`%TEMP%\handoff-order-refund-20261208-1430.md`）
+- **同步覆盖最新指针**：`handoff-latest-<当前目录名>.md`（供新窗口 `/handoff resume` 零复制读取）
 
 ## 2. 编写原则
 
@@ -59,5 +66,12 @@ argument-hint: [下一会话要做什么，如“继续实现 T04 并提测”]
 ## 4. 完成条件
 
 - [ ] 先实测 `git branch --show-current`、`git rev-parse --short HEAD`、`git status --short` 填写真实状态（非代码仓跳过）。
-- [ ] 文件已写入 `%TEMP%` 且不含明文凭据。
-- [ ] 在对话里给出**文件绝对路径** + **一行可直接贴给新窗口的启动指令**（例：`请先读取 <路径>，核实 git 状态后继续下一步。`）。
+- [ ] 文件已写入 `%TEMP%`（含 `handoff-latest-<当前目录名>.md` 同步副本）且不含明文凭据。
+- [ ] **主动确认一键开新会话（免复制粘贴）**：报告交接单路径，并询问——“要我直接新开一个干净的 **Claude Desktop** 会话并预填 `/handoff resume` 吗？（仅预填，按回车即跑）”。
+  - 用户确认后执行：
+    ```powershell
+    $q = [Uri]::EscapeDataString('/handoff resume')
+    $folder = [Uri]::EscapeDataString((Get-Location).Path)
+    Start-Process "claude://code/new?q=$q&folder=$folder"
+    # 纯终端 CLI 环境改为：claude-cli://open?cwd=$folder&q=$q
+    ```

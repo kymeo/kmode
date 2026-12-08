@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  一键将 kmode 的 13 个技能以 Junction 平铺挂载到 ~/.claude/skills/，并清理旧版 zengbh-mode 入口。
+  一键将 kmode 的全部技能以 Junction 平铺挂载到 ~/.claude/skills/，并清理旧版 zengbh-mode 入口。
 .EXAMPLE
   pwsh -File .\install.ps1
   pwsh -File .\install.ps1 -Uninstall
