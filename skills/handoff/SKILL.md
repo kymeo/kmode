@@ -7,6 +7,8 @@ argument-hint: "[下一会话目标 | resume 接续最新交接单]"
 
 # handoff — 跨会话交接单（支持一键开新会话与 resume）
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 在阶段边界（如聊完方案、改完一半被插单、窗口过长、准备切到另一个工具/窗口）生成一份**可移植、防漂移**的交接 Markdown；**也支持在新窗口敲 `/handoff resume` 免复制路径自动续接**。
 
 ## 0. 续接模式（`/handoff resume`）

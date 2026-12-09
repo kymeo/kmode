@@ -6,6 +6,8 @@ argument-hint: "[执行者/模型] [low|medium|high|xhigh|max] [readonly|write] 
 
 # dispatch — 统一派发层
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 **本技能只管“怎么派”**：选谁干、给什么材料、怎么并行、怎么收回与验收。“干什么、审什么”由调用方定（如 `audit` 给出两份审查视角说明）。本技能在主会话运行，不以 fork 方式运行。
 
 **默认只读**（`readonly`）；要让执行者修改文件必须显式指定 `write` 并给出文件白名单。
@@ -64,6 +66,7 @@ argument-hint: "[执行者/模型] [low|medium|high|xhigh|max] [readonly|write] 
 - 公共：先核实 CLI 存在（`agy` 用 `Test-Path "$HOME\.gemini\bin\agy.exe"`，其他用 `Get-Command`）；长任务用后台运行。
 - **每次派发建一个临时目录 `%TEMP%\dispatch-<YYYYMMDD-HHMMSS>\`**，任务说明写成其中的 `brief.md`（UTF-8），长材料也放进去；不把含反引号、`$(...)`、引号的内容直接拼进命令行；用完删除整个目录。
 - **防递归**：在**同一条命令里**先设 `$env:KMODE_DISPATCH_ACTIVE = '1'` 再调用 CLI（Claude Code 的命令之间不保留环境变量）；若发现该变量已是 `1`，说明自己是被派发者，停止外部调用。
+  - **宿主即执行者时不得自派**：在 codex 里运行时不要再调 `codex`（含 `codex exec`），在 agy 里运行时不要再调 `agy`（含 `agy -p`）——会自我递归；改派另一个 CLI（codex 宿主 → `agy` / `claude`；agy 宿主 → `codex` / `claude`），或按第 5 节降级在主会话顺序执行。
 - **agy（Gemini）**：
   ```powershell
   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $env:KMODE_DISPATCH_ACTIVE = '1'

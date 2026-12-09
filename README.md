@@ -18,6 +18,45 @@ pwsh -File .\install.ps1 -Uninstall
 
 macOS / Linux 可将 `skills/*` 逐个 `ln -s` 到 `~/.claude/skills/`。安装后在 Claude Code 中运行 `/context` 确认 9 个自动层技能的描述未被截断。
 
+## 在 Codex / Antigravity 中使用
+
+kmode 正文按 Claude Code 写成；在 **Codex CLI** 与 **Antigravity CLI（agy）** 里同样能发现并调用这些技能，Claude 专有工具与链接按 [`ADAPTERS.md`](./ADAPTERS.md) 对应或降级（Claude Code 行为完全不变）。
+
+```powershell
+# Codex：Junction 平铺到 $CODEX_HOME/skills（未设 CODEX_HOME 时为 ~/.codex/skills）
+pwsh -File .\install.ps1 -Tool codex
+
+# Antigravity CLI：在 ~/.gemini/config/skills.json 的 entries 登记本仓库 skills/ 目录（不建 Junction）
+pwsh -File .\install.ps1 -Tool agy
+
+# 三个工具一起装（claude 默认行为不变）
+pwsh -File .\install.ps1 -Tool all
+
+# 预演：只打印将要做的操作，不落盘
+pwsh -File .\install.ps1 -Tool all -WhatIf
+
+# 按工具卸载
+pwsh -File .\install.ps1 -Tool all -Uninstall
+```
+
+可选参数：`-CodexSkillsRoot <目录>`（例如指向 `~/.agents/skills` 或某个项目的 `.agents/skills`）、`-AgyConfigDir <目录>`（默认 `~/.gemini/config`）、`-TargetRoot`（Claude，默认 `~/.claude/skills`）。
+
+### 装完怎么确认、怎么手动调用
+
+| 工具 | 手动调用 | 确认已加载 |
+| :--- | :--- | :--- |
+| Codex CLI | `$<技能名>`（如 `$audit`） | `codex debug prompt-input "hi"` → 看 `<skills_instructions>` 里的 skill roots 与 Available skills |
+| Antigravity CLI | `/<技能名>`（如 `/audit`） | 会话里敲 `/skills`（列出技能与来源），`/skills reload` 热刷新 |
+
+### 已知限制
+
+- 5 个手动技能：Codex 不认 `disable-model-invocation`，已在其技能目录加 `agents/openai.yaml`（`policy.allow_implicit_invocation: false`）；agy 认该字段。两边实测都只自动加载 9 个技能（2026-12-09）。
+- `argument-hint` 两边都不保证生效，参数用自然语言跟在技能名后。
+- 描述预算：Codex 技能清单有预算、agy 自定义预算 20,000 tokens（与子代理 / workflow / MCP 共享），kmode 14 条中文长描述可能被裁剪 → 用上表方式核实。
+- agy 的技能扫描**不跟随 Junction**（`agy plugin validate` 实测跳过），所以 `-Tool agy` 用 `skills.json` 登记而不是 Junction；不要手工往 `~/.gemini/config/skills/` 放 Junction。
+- Codex 的 `~/.agents/skills`（官方文档列为当前用户级路径）与 agy 的 `~/.agents/skills` 用户级发现本次都未实测（沙箱不允许写仓库外目录）；默认装到已实测的 `$CODEX_HOME/skills`，需要时用 `-CodexSkillsRoot` 指过去。
+- 技能正文未逐个改写：`Agent`、`AskUserQuestion`、`Grep(multiline)`、`claude://` 等字面写法仍在正文里，按 `ADAPTERS.md` 映射。
+
 ## 主路径（无参自动发现 + 确认即衔接）
 
 ```text

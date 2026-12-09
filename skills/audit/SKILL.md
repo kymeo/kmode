@@ -5,6 +5,8 @@ description: 代码审查流程：盘点改动、机械快扫、定档、按两�
 
 # audit — 代码审查
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 **只报真问题，给足证据，主控必须亲手回读核实每条挡上线项。** 避开 Claude Code 内置 `/review` 与 `/code-review`，本技能统一用 `/audit`。
 
 ## 1. 固定基线与零脚本机械快扫

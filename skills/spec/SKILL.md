@@ -7,6 +7,8 @@ argument-hint: <需求描述 / 文档链接 / 留空则直接汇总当前对话>
 
 # spec — 施工级自包含定稿
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 **核心定位**：Markdown 定稿就是主脑与执行者之间的**通信总线**。产出的 `.agent/specs/<任务>.md` 必须**完全自包含**——交给一个没有看过本段对话的**全新 Claude Code 窗口**或 **Codex**，无需翻聊天记录就能准确按图施工。
 
 **全程只读，严禁修改业务源码。** 不强卡 15 KB 体积，不新建 `.log.md`。

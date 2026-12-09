@@ -7,6 +7,8 @@ argument-hint: "[留空自动识别阶段 | test | prod | 定稿路径]"
 
 # deliver — 提测与上线交付
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 覆盖两个交付阶段：**提测（合测试分支验收）** 与 **上线（合发布分支 + 补丁核对 + 上线清单）**。
 
 **默认无参自动发现（无需死记 `test`/`prod` 或复制路径）**：

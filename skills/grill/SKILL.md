@@ -6,6 +6,8 @@ argument-hint: <需求描述 / 方案想法 / 待决点 / 跨角色议题 / 文�
 
 # grill — 需求对齐与术语表
 
+> 非 Claude Code 环境（Codex CLI / Antigravity CLI）下，本技能涉及的 Claude 专有工具与链接按仓库根目录 `ADAPTERS.md` 对应或降级；Claude Code 环境忽略本行。
+
 把人脑里的意图问清楚，其余交给 AI 查、交给 AI 判。**全程只读，严禁修改业务源码**（仅允许在术语拍板时原位更新 `.agent/glossary.md`、在格式拍板时写 `.agent/templates/`）。
 
 ## 0. 两种模式
