@@ -21,7 +21,7 @@ description: 写给 Agent 的规则文件写作纪律：新建或修改 CLAUDE.m
 
 ## 3. 硬链接原位改
 
-`~/.agents/global-rules.md`、`~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md` 是同一文件的硬链接：**只能原位编辑**，不能用“写新文件再替换”的方式，否则断链。改后用 `fsutil hardlink list "$HOME\.agents\global-rules.md"`（`fsutil` 不认 `~`）确认仍列出这三个路径。
+`~/.agents/global-rules.md`、`~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md`、`~/.codex/AGENTS.md` 是同一文件的硬链接：**只能原位编辑**，不能用“写新文件再替换”的方式，否则断链。改后用 `fsutil hardlink list "$HOME\.agents\global-rules.md"`（`fsutil` 不认 `~`）确认仍列出这四个路径。
 
 ## 4. 完成条件
 
