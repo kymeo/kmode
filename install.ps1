@@ -48,10 +48,12 @@ if ($Uninstall) {
 
 New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
 
-# 清理旧版单入口 zengbh-mode Junction
-$legacy = Join-Path $TargetRoot 'zengbh-mode'
-if (Remove-ReparseDir $legacy) {
-    Write-Host "已清理旧版单入口链接：$legacy"
+# 清理旧版或已改名/删除技能的 Junction
+foreach ($old in 'zengbh-mode', 'know-how', 'research', 'codify') {
+    $legacy = Join-Path $TargetRoot $old
+    if (Remove-ReparseDir $legacy) {
+        Write-Host "已清理旧链接：$legacy"
+    }
 }
 
 $linked = 0
