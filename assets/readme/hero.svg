@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">kmode — 纯 Markdown 个人后端研发技能套件</title>
+  <desc id="hero-desc">左侧是 kmode 名称与规模；右侧是 14 份 Markdown 技能文件挂载到 Claude Code、Codex CLI 与 Antigravity 三个宿主。</desc>
+
+  <rect width="1200" height="400" rx="24" fill="#F6F4EF"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="23.25" fill="none" stroke="#DFDBD2" stroke-width="1.5"/>
+
+  <g id="title-block" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="64" y="112" width="6" height="22" rx="3" fill="#C2451D"/>
+    <text x="82" y="131" font-size="20" fill="#6B6F76">纯 Markdown 技能套件</text>
+    <text x="64" y="232" font-size="100" font-weight="800" fill="#16181D" letter-spacing="-3">kmode</text>
+    <text x="64" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#6B6F76">14 个 SKILL.md · 0 脚本 · 0 hook</text>
+  </g>
+
+  <g id="skill-files" fill="#FFFFFF" stroke="#DFDBD2" stroke-width="1.5">
+    <g transform="translate(520 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(568 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(616 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(664 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(712 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(760 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(808 142)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(520 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(568 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(616 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(664 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(712 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(760 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+    <g transform="translate(808 206)"><rect width="40" height="52" rx="6"/><rect x="8" y="11" width="16" height="4" rx="2" fill="#A8A296" stroke="none"/><rect x="8" y="21" width="24" height="4" rx="2" fill="#C9C4B8" stroke="none"/><rect x="8" y="31" width="20" height="4" rx="2" fill="#C9C4B8" stroke="none"/></g>
+  </g>
+
+  <g id="mount-arrow" fill="none" stroke="#C2451D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M866 200 H930"/>
+    <path d="M922 192 L930 200 L922 208"/>
+  </g>
+
+  <g id="hosts" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#16181D" text-anchor="middle">
+    <rect x="952" y="120" width="184" height="44" rx="10" fill="#FFFFFF" stroke="#DFDBD2" stroke-width="1.5"/>
+    <text x="1044" y="149">Claude Code</text>
+    <rect x="952" y="178" width="184" height="44" rx="10" fill="#FFFFFF" stroke="#DFDBD2" stroke-width="1.5"/>
+    <text x="1044" y="207">Codex CLI</text>
+    <rect x="952" y="236" width="184" height="44" rx="10" fill="#FFFFFF" stroke="#DFDBD2" stroke-width="1.5"/>
+    <text x="1044" y="265">Antigravity</text>
+  </g>
+</svg>
