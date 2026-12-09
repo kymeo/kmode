@@ -47,7 +47,6 @@ kmode 的技能正文按 **Claude Code** 的工具与链接写成。本文件给
 | Claude Code 能力 | 出现位置 | Codex CLI | Antigravity CLI（agy） |
 | :--- | :--- | :--- | :--- |
 | `Agent` 工具（fresh / fork 子代理、`model`、`effort`、`isolation: worktree`） | `dispatch` | 会话若暴露子代理工具（如 `spawn_agent` / `send_message` / `followup_task`）就用它：fresh = 不带上下文的新任务，需要本会话背景才用 fork 类参数。是否可用取决于版本与 feature（`codex features list` 里 `multi_agent`=deprecated/true、`multi_agent_v2`=stable/false）。不可用时用 `codex exec`（无头、独立上下文、stdin 传材料）当 fresh 执行者；需要继承背景的续作改在主会话顺序执行（**审查与独立方案禁止用 fork**）。worktree 隔离用 `codex --worktree` 或手工 `git worktree add` | 自定义代理放 `agents/<name>.md`，用 `agy --agent <name>` 选会话代理、`agy agents` 列出（本机当前为空）。子代理/后台任务是否可用取决于版本与已启用插件（UNVERIFIED）。不可用时：经 `dispatch` 派另一个 CLI（claude / codex），或在主会话顺序执行 |
-| `AskUserQuestion`（提问框） | `grill`、`deliver` | 无等价工具（`default_mode_request_user_input` 为 under development/false）→ 用**编号选项**在正文问：`1) … 2) … 3) …` + "其他"，每轮 ≤ 4 题，等用户回复再继续 | 未见等价工具（UNVERIFIED）→ 同样用编号选项 |
 | `Skill` 工具 / 技能间互调 | 各技能 | `<skills_instructions>` 里每个技能都带 `file:` 绝对路径 → 直接读目标 `SKILL.md` 后照做；显式调用写 `$<name>` | 技能名+描述已在上下文，正文按需加载；互调时读目标 `SKILL.md`（用 `/skills` 或文件搜索定位），或请用户敲 `/<name>` |
 | 内置 `Grep` 工具（尤其 `multiline: true`） | `audit`（跨行空 `catch`） | 用 shell：`rg -U --multiline-dotall -n 'catch\s*\([^)]*\)\s*\{\s*\}' <文件…>`；PATH 里没有 `rg` 时用 PowerShell 兜底：逐文件 `Get-Content -Raw` 后 `[regex]::Matches` 跨行匹配 | 交互会话可跑终端时同上；**无头 `-p` 模式不能执行终端命令**（dispatch 已实测）→ 用文件查看工具逐个读改动文件人工找跨行空 `catch`，或把这一步经 `dispatch` 派给能跑命令的 CLI |
 | `claude://code/new` / `claude-cli://open` + 会话提议卡片 | `spec`、`handoff`、`dispatch` | 无 URI、无卡片 → 只**提议**并给出可复制命令：`codex -C <项目根> '$build .agent/specs/<任务>.md'`；要延续本会话背景用 `codex resume --last` / `codex fork --last` | 无 URI、无卡片 → 提议命令：`agy --prompt-interactive "/build .agent/specs/<任务>.md" --add-dir <项目根>`（新会话预填首条提示），或请用户另开终端跑 `agy` |
@@ -74,10 +73,9 @@ kmode 的技能正文按 **Claude Code** 的工具与链接写成。本文件给
 
 | 技能 | 非 Claude Code 下的差异 |
 | :--- | :--- |
-| `grill` | 提问框 → 编号选项；其余（三档分流、术语表原位更新）不变 |
 | `spec` | 末尾"一键开新会话"改为打印 `codex -C …` / `agy --prompt-interactive …` 命令由用户执行；第二顾问交叉仍走 `dispatch` |
 | `build` | 无 Claude 专有工具；`/deliver`、`/grill` 等衔接语改成宿主写法（`$name` 或 `/name`） |
-| `deliver` | 多份定稿点选从 `AskUserQuestion` 改为编号列表；引用的 `build` 技能路径按第 2 节定位 |
+| `deliver` | 引用的 `build` 技能路径按第 2 节定位 |
 | `audit` | 跨行空 `catch` 扫描改 `rg -U` / PowerShell 正则 / 人工读文件；"避开内置 review"在 codex 下指避开 `codex review` |
 | `handoff` | `%TEMP%` 落盘在 agy 无头模式下改用文件写入工具；"一键开新会话"改为打印命令 |
 | `dispatch` | 见第 3 节 |
@@ -90,7 +88,7 @@ kmode 的技能正文按 **Claude Code** 的工具与链接写成。本文件给
 3. 描述预算：codex 官方文档称技能清单有预算（超出按优先级裁剪，二手转述，标 UNVERIFIED）；agy 自定义预算 20,000 tokens（技能与子代理 / workflow / MCP 工具共享，超出只留名称）。kmode 14 条中文长描述可能被裁剪 → 装完用 `codex debug prompt-input` / `/skills` 核实。
 4. agy 不跟随 Junction（`agy plugin validate` 实测）→ `-Tool agy` 走 `skills.json` 登记；全局 `~/.gemini/config/skills/` 扫描是否与插件扫描同一实现 **UNVERIFIED**，所以不要手工往那里放 Junction。
 5. agy 的 `~/.agents/skills` 用户级发现（其 changelog 提到）与 codex 的 `~/.agents/skills` 用户级路径（官方文档）本次都**未实测**（不允许写仓库外目录）。
-6. 技能正文未逐个改写：`Agent`、`AskUserQuestion`、`Grep(multiline)`、`claude://` 等字面写法仍在正文里，需按本文件映射。
+6. 技能正文未逐个改写：`Agent`、`Grep(multiline)`、`claude://` 等字面写法仍在正文里，需按本文件映射。
 
 ## 6. 证据
 

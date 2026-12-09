@@ -78,7 +78,7 @@ kmode 正文按 Claude Code 写成，在 Codex CLI 与 Antigravity CLI 里同样
 - **agy 不跟随 Junction**：`-Tool agy` 走 `skills.json` 登记，不要手工往 `~/.gemini/config/skills/` 放 Junction。
 - **描述预算**：Codex 技能清单有预算，agy 自定义预算 20,000 tokens（与子代理 / workflow / MCP 共享），14 条中文长描述可能被裁剪 —— 用上表的方式核实。
 - **未实测**：`~/.agents/skills` 作为 Codex / agy 的用户级发现路径本次没测（沙箱不允许写仓库外目录）；默认装到已实测的 `$CODEX_HOME/skills`，需要时用 `-CodexSkillsRoot` 指过去。
-- **正文未逐个改写**：`Agent`、`AskUserQuestion`、`Grep(multiline)`、`claude://` 等写法仍在正文里，按 `ADAPTERS.md` 映射。
+- **正文未逐个改写**：`Agent`、`Grep(multiline)`、`claude://` 等写法仍在正文里，按 `ADAPTERS.md` 映射。
 - **参数**：`argument-hint` 两边都不保证生效，参数用自然语言跟在技能名后。
 
 ## 业务仓约定（可选，缺失不报错）
