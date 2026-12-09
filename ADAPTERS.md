@@ -68,7 +68,7 @@ kmode 的技能正文按 **Claude Code** 的工具与链接写成。本文件给
 - **宿主即执行者时不得自派**：在 codex 里运行时**不要再调 `codex`**（含 `codex exec`），在 agy 里运行时**不要再调 `agy`**（含 `agy -p`）——会自我递归。改派另一个 CLI（codex 宿主 → `agy` / `claude`；agy 宿主 → `codex` / `claude`），或按第 5 节降级在主会话顺序执行。
 - **执行者表替换**：Claude 子代理（fresh / fork）按第 2 节映射；"独立会话 / 会话提议卡片"改为"打印命令由用户开新会话"；Workflow 一律降级。
 - **不变的部分**：默认只读与 `write` 白名单、任务说明 5 项必填、返回契约（结论 / 发现 / 未知与检索范围 / `needs_decision`）、防锚定、并行分栏不合并重排、回读验收、降级不静默、临时目录 `%TEMP%\dispatch-<YYYYMMDD-HHMMSS>\` 与 `brief.md`。
-- **外部执行者的既有实测结论照旧**：调 codex 用 `--approve-for-me`（不能与 `--sandbox` 同用，结束后 `git status --short` 核越界）；调 agy 用 `-p` + `--disable-slash-commands` + `--add-dir` + `--print-timeout`，无头模式不让它跑终端命令。
+- **外部执行者的既有实测结论照旧**：调 codex 用 `--approve-for-me`（不能与 `--sandbox` 同用，结束后 `git status --short` 核越界）；调 agy 用 `-p` + `--disable-slash-commands` + `--add-dir` + `--print-timeout`，无头模式默认不让它跑终端命令；只有 `write` 或必须跑命令的任务才追加 `--dangerously-skip-permissions`。
 
 ## 4. 逐技能注意点
 
