@@ -70,7 +70,7 @@ function Compare-HashMap($Before, $After) {
         $a = if ($After.ContainsKey($k)) { $After[$k] } else { $null }
         if ($b -ne $a) { $changed += $k }
     }
-    return ,$changed
+    return $changed
 }
 
 $kDir = Join-Path $projFull '.k'
