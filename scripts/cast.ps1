@@ -145,8 +145,8 @@ try {
     $kAfter = Get-DirHashMap $kDir
     $kChanged = @(Compare-HashMap $kBefore $kAfter)
     $gitAfter = if ($isGit) { (& git -C $projFull status --porcelain) -join "`n" } else { '' }
-    $outText = if (Test-Path -LiteralPath $outFile) { [string](Get-Content -LiteralPath $outFile -Raw -Encoding UTF8) } else { '' }
-    $errText = if (Test-Path -LiteralPath $errFile) { [string](Get-Content -LiteralPath $errFile -Raw -Encoding UTF8) } else { '' }
+    $outText = if (Test-Path -LiteralPath $outFile) { [System.IO.File]::ReadAllText($outFile, [System.Text.Encoding]::UTF8) } else { '' }
+    $errText = if (Test-Path -LiteralPath $errFile) { [System.IO.File]::ReadAllText($errFile, [System.Text.Encoding]::UTF8) } else { '' }
 
     $summary = [ordered]@{
         display_name      = "$($adv.display_name) ($Effort)"
