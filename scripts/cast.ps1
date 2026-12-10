@@ -64,13 +64,13 @@ function Get-DirHashMap([string]$DirPath) {
 
 function Compare-HashMap($Before, $After) {
     $changed = @()
-    $keys = @($Before.Keys) + @($After.Keys) | Select-Object -Unique
+    $keys = @(@($Before.Keys) + @($After.Keys) | Select-Object -Unique)
     foreach ($k in $keys) {
         $b = if ($Before.ContainsKey($k)) { $Before[$k] } else { $null }
         $a = if ($After.ContainsKey($k)) { $After[$k] } else { $null }
         if ($b -ne $a) { $changed += $k }
     }
-    return @($changed)
+    return ,$changed
 }
 
 $kDir = Join-Path $projFull '.k'
@@ -143,7 +143,7 @@ try {
     }
 
     $kAfter = Get-DirHashMap $kDir
-    $kChanged = Compare-HashMap $kBefore $kAfter
+    $kChanged = @(Compare-HashMap $kBefore $kAfter)
     $gitAfter = if ($isGit) { (& git -C $projFull status --porcelain) -join "`n" } else { '' }
     $outText = if (Test-Path -LiteralPath $outFile) { Get-Content -LiteralPath $outFile -Raw -Encoding UTF8 } else { '' }
     $errText = if (Test-Path -LiteralPath $errFile) { Get-Content -LiteralPath $errFile -Raw -Encoding UTF8 } else { '' }
