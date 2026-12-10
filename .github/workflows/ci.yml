@@ -1,8 +1,8 @@
-name: Validate Skills
+name: Validate kmode v5
 
 on:
   push:
-    branches: [main]
+    branches: [main, v5]
   pull_request:
 
 jobs:
@@ -13,43 +13,102 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Check SKILL.md frontmatter
+      - name: Check skills, host-neutrality, and byte budgets
         run: |
           python - <<'EOF'
-          import pathlib, re, sys
+          import json, pathlib, re, sys
 
-          root = pathlib.Path("skills")
-          dirs = sorted(p for p in root.iterdir() if p.is_dir())
+          root = pathlib.Path(".")
+          skills_root = root / "skills"
+          dirs = sorted(p for p in skills_root.iterdir() if p.is_dir())
           errors = []
           seen = set()
+          total_skill_bytes = 0
+
+          forbidden_host_tokens = [
+              "AskUserQuestion",
+              "subagent_type",
+              "claude://",
+              "--dangerously-skip-permissions",
+          ]
+
           for d in dirs:
               sf = d / "SKILL.md"
               if not sf.is_file():
                   errors.append(f"{d}: missing SKILL.md")
                   continue
-              text = sf.read_text(encoding="utf-8")
-              m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+              raw = sf.read_bytes()
+              size = len(raw)
+              total_skill_bytes += size
+              if size > 3200:
+                  errors.append(f"{sf}: {size} B exceeds 3200 B per-skill cap")
+              text = raw.decode("utf-8")
+              m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
               if not m:
                   errors.append(f"{sf}: missing YAML frontmatter")
                   continue
               fm = m.group(1)
               nm = re.search(r"^name:\s*(\S+)\s*$", fm, re.M)
               dm = re.search(r"^description:\s*(.+)$", fm, re.M)
+              dmi = re.search(r"^disable-model-invocation:\s*true\s*$", fm, re.M)
               if not nm:
                   errors.append(f"{sf}: missing name")
               else:
                   name = nm.group(1)
                   if name != d.name:
                       errors.append(f"{sf}: name '{name}' != dir '{d.name}'")
-                  if not re.fullmatch(r"[a-z]+", name):
-                      errors.append(f"{sf}: name '{name}' must be a single lowercase word")
+                  if not re.fullmatch(r"k(-[a-z]+)?", name):
+                      errors.append(f"{sf}: name '{name}' must match ^k(-[a-z]+)?$")
                   if name in seen:
                       errors.append(f"{sf}: duplicate name '{name}'")
                   seen.add(name)
               if not dm or not dm.group(1).strip():
                   errors.append(f"{sf}: missing description")
+              elif len(dm.group(1).strip()) > 120:
+                  errors.append(f"{sf}: description > 120 chars")
+              if not dmi:
+                  errors.append(f"{sf}: must set disable-model-invocation: true")
+              for tok in forbidden_host_tokens:
+                  if tok in text:
+                      errors.append(f"{sf}: forbidden host-specific token '{tok}'")
+              oy = d / "agents" / "openai.yaml"
+              if not oy.is_file() or "allow_implicit_invocation: false" not in oy.read_text(encoding="utf-8"):
+                  errors.append(f"{d}: missing agents/openai.yaml with allow_implicit_invocation: false")
+
+          # Byte budget gates
+          if total_skill_bytes > 42000:
+              errors.append(f"total skills bytes {total_skill_bytes} > 42000 B cap")
+
+          global_tpl = root / "core" / "global-rules-template.md"
+          if global_tpl.stat().st_size > 2900:
+              errors.append(f"{global_tpl}: {global_tpl.stat().st_size} B > 2900 B cap")
+
+          adapters = root / "ADAPTERS.md"
+          if adapters.stat().st_size > 4500:
+              errors.append(f"{adapters}: {adapters.stat().st_size} B > 4500 B cap")
+
+          cascade = (
+              global_tpl.stat().st_size
+              + (skills_root / "k-build" / "SKILL.md").stat().st_size
+              + (root / "core" / "tactics.md").stat().st_size
+              + (root / "core" / "redline.md").stat().st_size
+          )
+          if cascade > 20480:
+              errors.append(f"k-build cascade {cascade} B > 20480 B cap")
+
+          # Validate JSON defaults
+          for jf in (root / "defaults").glob("*.json"):
+              try:
+                  json.loads(jf.read_text(encoding="utf-8"))
+              except Exception as e:
+                  errors.append(f"{jf}: invalid JSON: {e}")
+
           if errors:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
-          print(f"OK: validated {len(dirs)} skills.")
+          print(
+              f"OK: {len(dirs)} skills ({total_skill_bytes} B), "
+              f"k-build cascade={cascade} B, global_tpl={global_tpl.stat().st_size} B, "
+              f"ADAPTERS={adapters.stat().st_size} B."
+          )
           EOF

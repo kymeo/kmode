@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "advisors": {
+    "claude-opus": {
+      "display_name": "Claude Code Opus 5.5",
+      "cli": "claude",
+      "model": "opus",
+      "efforts": ["low", "medium", "high", "xhigh"],
+      "default_effort": "high",
+      "deep_effort": "xhigh",
+      "readonly_guarantee": "technical_readonly"
+    },
+    "agy-gemini": {
+      "display_name": "Antigravity Gemini 4 Neon",
+      "cli": "agy",
+      "model_prefix": "gemini-4-neon",
+      "efforts": ["low", "high", "xhigh"],
+      "default_effort": "high",
+      "deep_effort": "xhigh",
+      "readonly_guarantee": "technical_readonly_file_only"
+    },
+    "codex-minimax": {
+      "display_name": "Codex MiniMax M4",
+      "cli": "codex",
+      "model": "MiniMax-M4",
+      "efforts": ["low", "medium", "high"],
+      "default_effort": "medium",
+      "deep_effort": "high",
+      "readonly_guarantee": "prompt_only_post_verified"
+    }
+  },
+  "host_routing": {
+    "claude": {
+      "primary": "agy-gemini",
+      "secondary": "codex-minimax",
+      "bulk": "codex-minimax"
+    },
+    "agy": {
+      "primary": "claude-opus",
+      "secondary": "codex-minimax",
+      "bulk": "codex-minimax"
+    },
+    "codex": {
+      "primary": "claude-opus",
+      "secondary": "agy-gemini",
+      "bulk": "agy-gemini"
+    }
+  }
+}
