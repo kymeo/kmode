@@ -72,12 +72,13 @@ argument-hint: "[执行者/模型] [low|medium|high|xhigh|max] [readonly|write] 
   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $env:KMODE_DISPATCH_ACTIVE = '1'
   $d = "$env:TEMP\dispatch-<时间戳>"   # 内含 brief.md
   $p = "请用文件查看工具（不要用终端命令）完整读取 $d\brief.md，严格按其中要求作答。"
-  & "$HOME\.gemini\bin\agy.exe" -p $p --model gemini-4-neon-high --output-format text --print-timeout 1200s --disable-slash-commands --add-dir $d --add-dir $projectRoot *> "$d\out.md"
+  '{"permissions":{"allow":["read_file(*)","command(*)"]}}' | Set-Content "$d\agy-settings.json" -Encoding utf8NoBOM
+  & "$HOME\.gemini\bin\agy.exe" -p $p --settings "$d\agy-settings.json" --model gemini-4-neon-high --output-format text --print-timeout 1200s --disable-slash-commands --add-dir $d *> "$d\out.md"
   ```
-  - 无头模式默认**不能执行终端命令、不能读工作区外文件**（会被自动拒绝），所以材料目录用 `--add-dir` 加进工作区，让它用文件查看工具读；
-  - 只读任务（审查、独立方案、证伪）照上面调用；**只有 `write` 任务或必须跑命令的任务**才追加 `--dangerously-skip-permissions`（自动批准全部工具，本机已无 `~/.ai-guards` 兜底），任务说明里写清禁止项，结束后核 `git status --short` 与仓库外现状；
+  - 无头模式（本机只有 Default 模式，`--mode auto` 因 Win11 低于 24H2 缺沙箱会回落）遇到需审批的工具会自动拒绝、整次无输出，连 `~/.claude` 下的文件都读不了；所以统一用 `--settings` 会话级放行读文件与终端命令（只作用于这一次调用，不写入配置，2026-12-10 实测有效）；
+  - 放行命令后写文件无法再被技术拦截（实测工作区内外新建文件均成功），只读任务靠任务说明约束，结束后核 `git status --short` 与仓库外现状；`--dangerously-skip-permissions` 不再需要；
   - `-p` 参数受 Windows 命令行 **32K 字符**限制，所以材料放文件、`-p` 只写一句读取指令；
-  - `$projectRoot` 取 `AGENTS.md` / `.agent/config.json` 所在目录；续聊用 `--conversation <id>`。
+  - 续聊用 `--conversation <id>`。
 - **codex（MiniMax-M4）**：
   ```powershell
   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $env:KMODE_DISPATCH_ACTIVE = '1'
