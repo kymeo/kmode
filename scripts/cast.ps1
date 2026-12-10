@@ -18,6 +18,7 @@ param(
     [string]$BriefPath,
 
     [string]$ProjectRoot = '.',
+    [string[]]$ExtraDirs = @(),
     [string]$OutputPath = '',
     [switch]$AllowCommands,
     [int]$TimeoutSec = 600
@@ -108,6 +109,11 @@ try {
                 '--add-dir', (Split-Path -Parent $briefFull),
                 '--add-dir', $projFull
             )
+            foreach ($ed in $ExtraDirs) {
+                if ($ed -and (Test-Path -LiteralPath $ed)) {
+                    $args += @('--add-dir', (Resolve-Path -LiteralPath $ed).Path)
+                }
+            }
             if ($Mode -eq 'readonly') {
                 $args += @('--tools', 'Read,Glob,Grep')
                 $actualPerm = 'technical_readonly_no_mcp'
