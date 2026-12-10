@@ -1,4 +1,5 @@
-﻿<#
+﻿#Requires -Version 7
+<#
 .SYNOPSIS
   kmode v5 安装、卸载、本机体检（-Check）与新机全局规则初始化（-InitRules）。
 .EXAMPLE
@@ -37,17 +38,31 @@ if (-not $CodexSkillsRoot) {
 }
 
 $legacyNames = @(
-    'zengbh-mode', 'know-how', 'research', 'codify',
+    'know-how', 'research', 'codify',
     'audit', 'build', 'data', 'deliver', 'diagnose', 'dispatch', 'grill',
     'handoff', 'how', 'redline', 'retro', 'rules', 'spec', 'tdd'
 )
 
 function Write-Plan([string]$Message) { Write-Host "[预演] $Message" }
 
-function Remove-ReparseDir([string]$Path) {
+function Test-OwnedByKmode([string]$TargetPath) {
+    if (-not $TargetPath) { return $false }
+    $normT = $TargetPath.TrimEnd('\', '/')
+    $normSrc = $skillsSrc.TrimEnd('\', '/')
+    return $normT.StartsWith($normSrc, [StringComparison]::OrdinalIgnoreCase) -or
+           ($normT -match '(?i)[\\/]kmode[\\/]skills([\\/]|$)')
+}
+
+function Remove-ReparseDir([string]$Path, [switch]$OnlyOwnedByKmode) {
     if (-not (Test-Path -LiteralPath $Path)) { return $false }
     $item = Get-Item -LiteralPath $Path -Force
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        if ($OnlyOwnedByKmode) {
+            $curTarget = [string]($item.Target | Select-Object -First 1)
+            if (-not (Test-OwnedByKmode $curTarget)) {
+                return $false
+            }
+        }
         if ($dryRun) { Write-Plan "将删除链接目录：$Path"; return $true }
         [IO.Directory]::Delete($Path)
         return $true
@@ -130,7 +145,7 @@ function Install-JunctionSkills {
 
     foreach ($old in $legacyNames) {
         $legacy = Join-Path $Root $old
-        if (Remove-ReparseDir $legacy) {
+        if (Remove-ReparseDir -Path $legacy -OnlyOwnedByKmode) {
             if (-not $dryRun) { Write-Host "已清理旧链接：$legacy" }
         }
     }
@@ -168,7 +183,7 @@ function Uninstall-JunctionSkills([string]$Root) {
     $names = @($skillDirs | ForEach-Object { $_.Name }) + $legacyNames | Select-Object -Unique
     foreach ($n in $names) {
         $dst = Join-Path $Root $n
-        if (Remove-ReparseDir $dst) {
+        if (Remove-ReparseDir -Path $dst -OnlyOwnedByKmode) {
             if (-not $dryRun) { Write-Host "已卸载：$dst" }
             $removed++
         }
@@ -259,7 +274,12 @@ function Invoke-HealthCheck {
             $p = Join-Path $Root $d.Name
             if (Test-Path -LiteralPath $p) { $m++ }
         }
-        $leg = @($legacyNames | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) })
+        $leg = @($legacyNames | Where-Object {
+            $lp = Join-Path $Root $_
+            if (-not (Test-Path -LiteralPath $lp)) { return $false }
+            $it = Get-Item -LiteralPath $lp -Force
+            ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-OwnedByKmode ([string]($it.Target | Select-Object -First 1)))
+        })
         return @{ mounted = $m; legacy = $leg }
     }
 

@@ -103,6 +103,22 @@ jobs:
               except Exception as e:
                   errors.append(f"{jf}: invalid JSON: {e}")
 
+          # Cross-check cast.ps1 output keys vs call-protocol.md
+          cast_txt = (root / "scripts" / "cast.ps1").read_text(encoding="utf-8")
+          proto_txt = (root / "core" / "call-protocol.md").read_text(encoding="utf-8")
+          for key in ("git_unchanged", "k_dir_unchanged"):
+              if key not in cast_txt or key not in proto_txt:
+                  errors.append(f"field mismatch: '{key}' must appear in both scripts/cast.ps1 and core/call-protocol.md")
+
+          # Privacy guard for public repo
+          for p in root.rglob("*"):
+              if not p.is_file() or ".git" in p.parts or "local" in p.parts:
+                  continue
+              if p.suffix.lower() in {".png", ".jpg", ".svg", ".zip"}:
+                  continue
+              if "zengbh" in p.read_text(encoding="utf-8", errors="ignore").lower():
+                  errors.append(f"{p}: personal legacy identifier found in public repo")
+
           if errors:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)

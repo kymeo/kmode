@@ -1,4 +1,5 @@
-﻿<#
+﻿#Requires -Version 7
+<#
 .SYNOPSIS
   一次性将旧 .agent/ 目录干净迁移为 kmode v5 的 .k/ 目录，先备份至 %TEMP%，再更新 .git/info/exclude，绝不共存。
 #>
@@ -98,20 +99,21 @@ if (Test-Path -LiteralPath $oldCtx) {
     foreach ($f in (Get-ChildItem -LiteralPath $oldCtx -File -Recurse -Force)) { $migrated += "context/$($f.Name)" }
 }
 
-# 6. scripts/ -> scripts/ (同步替换脚本内 .agent 路径引用)
+# 6. scripts/ -> scripts/ (递归复制，同步替换脚本内 .agent 路径引用)
 $oldScr = Join-Path $oldDir 'scripts'
 if (Test-Path -LiteralPath $oldScr) {
-    if (-not $dryRun) {
-        $dstScr = Join-Path $newDir 'scripts'
-        New-Item -ItemType Directory -Path $dstScr -Force | Out-Null
-        foreach ($f in (Get-ChildItem -LiteralPath $oldScr -File -Force)) {
-            $dstFile = Join-Path $dstScr $f.Name
-            $txt = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8
+    $dstScr = Join-Path $newDir 'scripts'
+    foreach ($f in (Get-ChildItem -LiteralPath $oldScr -File -Recurse -Force)) {
+        $rel = $f.FullName.Substring($oldScr.Length).TrimStart('\', '/')
+        if (-not $dryRun) {
+            $dstFile = Join-Path $dstScr $rel
+            New-Item -ItemType Directory -Path (Split-Path -Parent $dstFile) -Force | Out-Null
+            $txt = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8)
             $txt2 = $txt -replace '\.agent([/\\])', '.k$1'
-            Set-Content -LiteralPath $dstFile -Value $txt2 -Encoding utf8NoBOM -NoNewline
+            [System.IO.File]::WriteAllText($dstFile, $txt2, [System.Text.UTF8Encoding]::new($false))
         }
+        $migrated += "scripts/$rel"
     }
-    foreach ($f in (Get-ChildItem -LiteralPath $oldScr -File -Force)) { $migrated += "scripts/$($f.Name)" }
 }
 
 # 7. specs/*.md -> active/<task>/{plan.md, ship.md}
@@ -156,9 +158,14 @@ if ($LASTEXITCODE -eq 0 -and $gitCommon) {
     }
 }
 
-# 9. 移除旧 .agent/（确保零共存）
+# 9. 检查未覆盖子目录，无遗漏才移除旧 .agent/（确保零共存）
+$knownSubs = @('specs', 'solutions', 'templates', 'context', 'scripts')
+$unmigratedSubs = @(Get-ChildItem -LiteralPath $oldDir -Directory -Force | Where-Object { $_.Name -notin $knownSubs } | ForEach-Object { $_.Name })
 $removedOld = $false
 if (-not $KeepOldAgent -and -not $dryRun) {
+    if ($unmigratedSubs.Count -gt 0) {
+        throw "Found unmigrated subdirectories in .agent/: $($unmigratedSubs -join ', '). Old .agent/ preserved."
+    }
     if (Test-Path -LiteralPath $newCfgPath) {
         Remove-Item -LiteralPath $oldDir -Recurse -Force
         $removedOld = $true

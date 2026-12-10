@@ -1,4 +1,5 @@
-﻿<#
+﻿#Requires -Version 7
+<#
 .SYNOPSIS
   kmode v5 机械快扫与审码定档脚本（输出 ASCII JSON）。
 #>
@@ -29,9 +30,14 @@ try {
         if (-not $Base) { $Base = 'HEAD' }
     }
 
-    # 验证 base ref 存在，否则回退 HEAD
+    # 验证 base ref 存在，否则回退 HEAD；优先取 merge-base 分叉点防上游新提交污染 diff
     $null = & git rev-parse --verify $Base 2>$null
     if ($LASTEXITCODE -ne 0) { $Base = 'HEAD' }
+    $diffBase = $Base
+    if ($Base -ne 'HEAD') {
+        $mb = (& git merge-base $Base HEAD 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $mb) { $diffBase = [string]$mb }
+    }
 
     function Test-IsTestFile([string]$Path) {
         return ($Path -match '(^|[/\\])(test|tests|__tests__)([/\\]|$)') -or
@@ -52,7 +58,7 @@ try {
 
     $statusLines = @(& git -c core.quotepath=false status --porcelain)
     $untracked = @(& git -c core.quotepath=false ls-files --others --exclude-standard)
-    $numstat = @(& git -c core.quotepath=false diff --numstat $Base)
+    $numstat = @(& git -c core.quotepath=false diff --numstat $diffBase)
 
     $prodFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $testFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -108,12 +114,16 @@ try {
         }
     }
 
-    $diffRaw = @(& git -c core.quotepath=false diff -U0 --no-color $Base)
+    $diffRaw = @(& git -c core.quotepath=false diff -U0 --no-color $diffBase)
     $curFile = ''
     $testAnnoRemoved = @{}
     $testAnnoAdded = @{}
 
     foreach ($dl in $diffRaw) {
+        if ($dl -match '^\+\+\+\s+/dev/null$') {
+            $curFile = ''
+            continue
+        }
         if ($dl -match '^\+\+\+\s+b/(.+)$') {
             $curFile = $Matches[1]
             continue
@@ -165,7 +175,7 @@ try {
 
     # 2. 跨行空 catch 检查
     $emptyCatches = @()
-    $changedCodeFiles = @(& git -c core.quotepath=false diff --name-only $Base) + $untracked | Select-Object -Unique
+    $changedCodeFiles = @(& git -c core.quotepath=false diff --name-only $diffBase) + $untracked | Select-Object -Unique
     foreach ($cf in $changedCodeFiles) {
         if (-not $cf -or -not (Test-Path -LiteralPath $cf -PathType Leaf)) { continue }
         if ($cf -notmatch '\.(java|kt|ts|tsx|js|jsx|py)$') { continue }
@@ -179,29 +189,40 @@ try {
 
     # 3. 换行符翻转检查
     $crlfFlips = @()
-    $modFiles = @(& git -c core.quotepath=false diff --name-only --diff-filter=M $Base)
+    $modFiles = @(& git -c core.quotepath=false diff --name-only --diff-filter=M $diffBase)
     foreach ($mf in $modFiles) {
         if (-not $mf) { continue }
-        $a = @((& git diff --numstat $Base -- $mf) -split '\s+')
-        $b = @((& git diff --numstat --ignore-cr-at-eol $Base -- $mf) -split '\s+')
+        $a = @((& git diff --numstat $diffBase -- $mf) -split '\s+')
+        $b = @((& git diff --numstat --ignore-cr-at-eol $diffBase -- $mf) -split '\s+')
         if ($a.Count -lt 1 -or $a[0] -eq '-') { continue }
         $na = [int]$a[0]
         $nb = if ($b.Count -ge 1 -and $b[0] -and $b[0] -ne '-') { [int]$b[0] } else { 0 }
         if ($na -gt $nb) { $crlfFlips += "${mf}(+$na/noCR:+$nb)" }
     }
 
-    # 4. 自动判定轻审 / 深审
+    # 4. 自动判定轻审 / 深审（含活期 plan.md 标注 [高]）
+    $planHighRisk = @()
+    $activeDir = Join-Path $root '.k\active'
+    if (Test-Path -LiteralPath $activeDir) {
+        foreach ($pf in (Get-ChildItem -LiteralPath $activeDir -Filter 'plan.md' -Recurse -File -ErrorAction SilentlyContinue)) {
+            $ptxt = [System.IO.File]::ReadAllText($pf.FullName, [System.Text.Encoding]::UTF8)
+            if ($ptxt -match '\[高\]') { $planHighRisk += $pf.Directory.Name }
+        }
+    }
+
     $reasons = @()
     if ($prodLines -gt $LineThreshold) { $reasons += "prod_lines($prodLines)>$LineThreshold" }
     if ($prodFiles.Count -gt $FileThreshold) { $reasons += "prod_files($($prodFiles.Count))>$FileThreshold" }
     if ($highRiskHits.Count -gt 0) { $reasons += "high_risk_domain($($highRiskHits.Count))" }
     if ($testWeakening.Count -gt 0) { $reasons += "test_weakening($($testWeakening.Count))" }
     if ($gateFiles.Count -gt 0) { $reasons += "gate_or_contract_files($($gateFiles.Count))" }
+    if ($planHighRisk.Count -gt 0) { $reasons += "plan_marked_high($($planHighRisk -join ','))" }
 
     $tier = if ($reasons.Count -gt 0) { 'DEEP' } else { 'LIGHT' }
 
     $result = [ordered]@{
         base            = $Base
+        diff_base       = $diffBase
         tier            = $tier
         reasons         = @($reasons)
         prod_files      = $prodFiles.Count

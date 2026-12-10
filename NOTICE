@@ -5,20 +5,24 @@ kmode (by kymeo) distills and adapts engineering workflow concepts from the
 following MIT-licensed open-source repositories:
 
 1. Matt Pocock — https://github.com/mattpocock/skills (MIT License)
-   - Dual-layer user-invoked vs model-invoked architecture
-   - Design-tree frontier grilling, domain glossary & ADR discipline (grill, codify)
-   - Tight red-loop bug diagnosis with performance branch (diagnose)
-   - Vertical-slice seam-based TDD & tautological test avoidance (tdd)
-   - Two-axis isolated code review, session retrospective & dated handoff (audit, retro, handoff)
+   - Design-tree frontier grilling & domain glossary discipline (core/align.md, k-idea, k-plan)
+   - Tight red-loop bug diagnosis with performance branch (k-fix)
+   - Vertical-slice seam-based TDD & tautological test avoidance (core/tactics.md, k-build)
+   - Two-axis isolated code review, retrospective & handoff (k-check, k-learn, k-save)
    - Full license text: LICENSES/mattpocock-skills.txt
 
 2. Addy Osmani — https://github.com/addyosmani/agent-skills (MIT License)
-   - Anti-weakening floor guard concepts (redline, audit)
-   - Fresh-context adversarial doubt reconciliation & doubt-theater guard (audit)
-   - Version-pinned primary-source verification & retrieval hygiene (research)
+   - Anti-weakening floor guard concepts (core/redline.md, k-check)
+   - Fresh-context adversarial doubt reconciliation (k-check, core/call-protocol.md)
+   - Version-pinned primary-source verification & retrieval hygiene (k-what)
 
 3. Every Inc. — https://github.com/EveryInc/compound-engineering-plugin (MIT License)
-   - Compounding solution notes into .agent/solutions/ (retro, spec)
+   - Compounding verified lessons into .k/lore/ (k-learn, k-plan)
 
 4. Dietrich Gebert — https://github.com/DietrichGebert/ponytail (MIT License)
-   - Six-step minimal-solution ladder, grep-all-callers outside diff & `shortcut:` annotation (spec, build, audit, diagnose)
+   - Grep-all-callers blast-radius check & minimal-change discipline (core/tactics.md, k-build, k-check)
+
+5. Lauren Tan (@poteto) — https://github.com/cursor/plugins/tree/main/pstack & https://github.com/poteto/how
+   - Zero-auto manual skill routing, thin worker contract, runtime forensics (don't theorize from source),
+     reframe vocabulary expansion (k-zoom), hillclimb benchmarking (k-max), subtract-before-you-add (k-cut),
+     and blinded prose ablation (core/ablation.md, k-learn)

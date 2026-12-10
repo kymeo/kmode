@@ -1,4 +1,5 @@
-﻿<#
+﻿#Requires -Version 7
+<#
 .SYNOPSIS
   kmode v5 发版/提测 git 补丁核对脚本（输出 ASCII JSON）。
 #>
@@ -33,15 +34,21 @@ try {
         if (-not $Base) { $Base = 'origin/main' }
     }
 
+    $null = & git rev-parse --verify $Base 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Invalid base ref: '$Base' does not exist in $root."
+    }
+
     $branch = (& git branch --show-current)
     $headSha = (& git rev-parse --short HEAD)
     $dirty = @(& git -c core.quotepath=false status --porcelain)
-    $cherry = @(& git cherry -v $Base HEAD 2>$null)
-    $merges = @(& git log --merges --oneline "${Base}..HEAD" 2>$null)
-    $stat = @(& git diff --stat "${Base}...HEAD" 2>$null)
+    $cherry = @(& git cherry -v $Base HEAD)
+    if ($LASTEXITCODE -ne 0) { throw "git cherry failed for base '$Base'." }
+    $merges = @(& git log --merges --oneline "${Base}..HEAD")
+    $stat = @(& git diff --stat "${Base}...HEAD")
     $rangeDiff = @()
     if ($PrevRef) {
-        $rangeDiff = @(& git range-diff "${Base}..${PrevRef}" "${Base}..HEAD" 2>$null)
+        $rangeDiff = @(& git range-diff "${Base}..${PrevRef}" "${Base}..HEAD")
     }
 
     $res = [ordered]@{

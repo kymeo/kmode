@@ -1,4 +1,5 @@
-﻿<#
+﻿#Requires -Version 7
+<#
 .SYNOPSIS
   kmode v5 统一外部顾问/CLI 派发封装（显式防自派、硬拒递归、MCP 隔离与 .k/ 哈希核验）。
 #>
@@ -53,12 +54,20 @@ if (-not $Effort) { $Effort = [string]$adv.default_effort }
 $briefFull = (Resolve-Path -LiteralPath $BriefPath).Path
 $projFull = (Resolve-Path -LiteralPath $ProjectRoot).Path
 
-function Get-DirHashMap([string]$DirPath) {
+function Get-GuardedHashMap([string]$RootPath) {
     $map = @{}
-    if (-not (Test-Path -LiteralPath $DirPath)) { return $map }
-    foreach ($f in (Get-ChildItem -LiteralPath $DirPath -Recurse -File -Force -ErrorAction SilentlyContinue)) {
-        $rel = $f.FullName.Substring($DirPath.Length).TrimStart('\', '/')
-        $map[$rel] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+    $kPath = Join-Path $RootPath '.k'
+    if (Test-Path -LiteralPath $kPath) {
+        foreach ($f in (Get-ChildItem -LiteralPath $kPath -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+            $rel = '.k/' + $f.FullName.Substring($kPath.Length).TrimStart('\', '/')
+            $map[$rel] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        }
+    }
+    foreach ($rf in @('AGENTS.md', 'CLAUDE.md', 'GEMINI.md')) {
+        $p = Join-Path $RootPath $rf
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            $map[$rf] = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash
+        }
     }
     return $map
 }
@@ -74,8 +83,7 @@ function Compare-HashMap($Before, $After) {
     return $changed
 }
 
-$kDir = Join-Path $projFull '.k'
-$kBefore = Get-DirHashMap $kDir
+$kBefore = Get-GuardedHashMap $projFull
 $isGit = Test-Path -LiteralPath (Join-Path $projFull '.git')
 $gitBefore = if ($isGit) { (& git -C $projFull status --porcelain) -join "`n" } else { '' }
 
@@ -98,7 +106,7 @@ try {
             $resolvedModel = [string]$adv.model
             $emptyMcp = Join-Path $tmpDir 'empty-mcp.json'
             '{"mcpServers":{}}' | Set-Content -LiteralPath $emptyMcp -Encoding utf8NoBOM
-            $args = @(
+            $cliArgs = @(
                 '-p', "请用 Read 工具完整读取 $briefFull，严格按其中要求作答。",
                 '--model', $resolvedModel,
                 '--effort', $Effort,
@@ -111,17 +119,29 @@ try {
             )
             foreach ($ed in $ExtraDirs) {
                 if ($ed -and (Test-Path -LiteralPath $ed)) {
-                    $args += @('--add-dir', (Resolve-Path -LiteralPath $ed).Path)
+                    $cliArgs += @('--add-dir', (Resolve-Path -LiteralPath $ed).Path)
                 }
             }
             if ($Mode -eq 'readonly') {
-                $args += @('--tools', 'Read,Glob,Grep')
+                $cliArgs += @('--tools', 'Read,Glob,Grep')
                 $actualPerm = 'technical_readonly_no_mcp'
             } else {
                 $actualPerm = 'write_no_mcp'
             }
-            $null | & claude @args > $outFile 2> $errFile
-            $exitCode = $LASTEXITCODE
+            $job = Start-Job -ScriptBlock {
+                param($a, $of, $ef)
+                $env:KMODE_DISPATCH_ACTIVE = '1'
+                $null | & claude @a > $of 2> $ef
+                return $LASTEXITCODE
+            } -ArgumentList (,$cliArgs), $outFile, $errFile
+            if (Wait-Job -Job $job -Timeout $TimeoutSec) {
+                $exitCode = [int](Receive-Job -Job $job)
+            } else {
+                Stop-Job -Job $job -ErrorAction SilentlyContinue
+                $exitCode = 124
+                'TIMEOUT' | Set-Content -LiteralPath $errFile -Encoding utf8NoBOM
+            }
+            Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
         }
         'agy' {
             $agyExe = Join-Path $HOME '.gemini\bin\agy.exe'
@@ -143,12 +163,24 @@ try {
             if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { throw 'codex CLI not found' }
             $resolvedModel = [string]$adv.model
             $actualPerm = 'prompt_only_post_verified'
-            Get-Content -LiteralPath $briefFull -Raw -Encoding UTF8 | & codex exec --approve-for-me -C $projFull -m $resolvedModel -c "model_reasoning_effort=$Effort" -o $outFile - 2> $errFile
-            $exitCode = $LASTEXITCODE
+            $job = Start-Job -ScriptBlock {
+                param($bf, $pr, $rm, $efrt, $of, $ef)
+                $env:KMODE_DISPATCH_ACTIVE = '1'
+                [System.IO.File]::ReadAllText($bf, [System.Text.Encoding]::UTF8) | & codex exec --approve-for-me -C $pr -m $rm -c "model_reasoning_effort=$efrt" -o $of - 2> $ef
+                return $LASTEXITCODE
+            } -ArgumentList $briefFull, $projFull, $resolvedModel, $Effort, $outFile, $errFile
+            if (Wait-Job -Job $job -Timeout $TimeoutSec) {
+                $exitCode = [int](Receive-Job -Job $job)
+            } else {
+                Stop-Job -Job $job -ErrorAction SilentlyContinue
+                $exitCode = 124
+                'TIMEOUT' | Set-Content -LiteralPath $errFile -Encoding utf8NoBOM
+            }
+            Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
         }
     }
 
-    $kAfter = Get-DirHashMap $kDir
+    $kAfter = Get-GuardedHashMap $projFull
     $kChanged = @(Compare-HashMap $kBefore $kAfter)
     $gitAfter = if ($isGit) { (& git -C $projFull status --porcelain) -join "`n" } else { '' }
     $outText = if (Test-Path -LiteralPath $outFile) { [System.IO.File]::ReadAllText($outFile, [System.Text.Encoding]::UTF8) } else { '' }
